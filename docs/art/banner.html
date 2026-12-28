@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herdr Chibi · Lakeside</title>
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="jersey.css">
+<style>
+* { margin:0; box-sizing:border-box }
+body { background:#161648; }
+main { position:relative; aspect-ratio:3; isolation:isolate; overflow:hidden; }
+.lake, svg { position:absolute; inset:0; width:100%; height:100%; }
+.lake { z-index:-1; }
+.sprite { position:absolute; image-rendering:pixelated; width:var(--size); left:var(--left); bottom:var(--base); }
+.title { font: 175px Jersey,monospace; fill:#fff8dc; }
+.caption { font: 670 36px Figtree,sans-serif; letter-spacing:-1px; fill:#fff6ed; }
+</style>
+<main aria-label="Herdr Chibi, a pixel art layout for Herdr desktop">
+<img class="lake" src="lake.png" alt="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 600" role="img" aria-label="Herdr Chibi — Your Agents by the Lake">
+  <defs>
+    <text id="wordmark" class="title" x="83" y="304" textLength="741" lengthAdjust="spacingAndGlyphs">Herdr <tspan fill="#ffae86">Chibi</tspan></text>
+  </defs>
+  <use href="#wordmark" y="10" stroke="#221737" stroke-width="13" stroke-linejoin="round"/>
+  <use href="#wordmark" stroke="#221737" stroke-width="11" stroke-linejoin="round"/>
+  <use href="#wordmark"/>
+  <text class="caption" x="93" y="373">Your Agents by the Lake</text>
+</svg>
+<img class="sprite" style="--size:11%;--left:45%;--base:13%" src="../../mods/chibi-sidebar/art/muse-working-144.png" alt="Muse">
+<img class="sprite" style="--size:12.5%;--left:83%;--base:12%" src="../../mods/chibi-sidebar/art/opencode-sleep-144.png" alt="OpenCode asleep">
+<img class="sprite" style="--size:13.5%;--left:72%;--base:9%" src="../../mods/chibi-sidebar/art/gemini-done-144.png" alt="Gemini finished">
+<img class="sprite" style="--size:14.5%;--left:52%;--base:8%" src="../../mods/chibi-sidebar/art/gpt-working-144.png" alt="Codex working">
+<img class="sprite" style="--size:17%;--left:61%;--base:5%" src="../../mods/chibi-sidebar/art/claude-working-144.png" alt="Claude working">
+</main>
+</html>

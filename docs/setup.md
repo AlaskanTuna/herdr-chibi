@@ -4,7 +4,7 @@ Use the [Herdr desktop app](https://github.com/herdrdev/herdr-app) with its matc
 
 ## Linux desktop
 
-1. Launch Herdr once and close the window. Run the following from your clone.
+1. Launch Herdr once and close the window. Use the [stable installer](../README.md#linux-desktop) or run the source commands below from your clone for an offline install.
 2. Start `herdr-app`. Press **Ctrl+Shift+L** to cycle layouts. You can also run `herdr-app do layout.switch --name chibi` against your running app.
 3. Start a fresh Bash terminal to use the shell integration.
 
@@ -30,11 +30,11 @@ python3 install.py --home "$trial" --uninstall
 
 ```sh
 app="/mnt/c/Users/YOUR_WINDOWS_USER/.config/herdr-app"
-test -d "$app" && python3 install.py --app-home "$app" --herdr-opens-app
+test -d "$app" && python3 -I shell/chibi.py install --app-home "$app" --herdr-opens-app
 python3 install.py --verify
 ```
 
-The manifest remembers the app directory for verification and removal. Use the same `--app-home` when installing a later version.
+The manifest remembers the app directory for verification and removal. The release updater remembers that path. Pass it again if you reinstall manually from source.
 
 ## What changes
 
@@ -55,6 +55,18 @@ The installer leaves the terminal client's `~/.config/herdr/config.toml` and Cla
 
 ## Update or remove
 
-Review changes, close the app, run `git pull --ff-only`, rerun the installer with your original options and run `python3 install.py --verify`. The normal installer does not create a background download task.
+**Release Installs** — Start a fresh Bash terminal and run `herdr-chibi check`. Close Herdr, run `herdr-chibi update`, and reopen it. Use `herdr-chibi verify` for an offline file check. If your shell already defines that name or does not load Bash functions, use `python3 -I ~/.local/share/herdr-chibi/shell/chibi.py` with the same command.
 
-For removal, switch to another layout and close the window. Run `python3 install.py --uninstall` and start a fresh Bash session. Read any notices about edited files. If someone separately enabled a Chibi staging timer on this machine, disable it before uninstalling. The base app, terminal client and separately installed helpers have their own lifecycles.
+**Switch From a Source Install** — From your clean public clone, close Herdr and run these commands once. They retain your app path, fonts and launcher choice. A source build has no stable version marker. Check whether you have newer development changes before switching.
+
+```sh
+git pull --ff-only
+python3 -I shell/chibi.py update
+python3 -I shell/chibi.py verify
+```
+
+**Manual or Offline Updates** — From [Releases](https://github.com/AlaskanTuna/herdr-chibi/releases), download the small runtime tarball and `SHA256SUMS` into a new empty folder. Inspect the release and compare the checksum. Extract into that folder and run `python3 install.py` with the original app path and options. Use `python3 install.py --verify` afterward. Keep the previous archive to reinstall if necessary. The release tarball has no enclosing directory.
+
+**Interrupted Install** — Use the same trusted release and repeat its manual installer with the original options. The installer records progress and keeps backups. If verification reports edited files, save your edits outside the managed folders first. A downloaded archive's digest checks integrity. You still need to trust the repository maintainer.
+
+**Removal** — Switch to another layout and close the window. Run `python3 install.py --uninstall` and start a fresh Bash session. Read any notices about edited files. If someone separately enabled a Chibi staging timer on this machine, disable it before uninstalling. The base app, terminal client and separately installed helpers have their own lifecycles.

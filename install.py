@@ -182,6 +182,9 @@ __hc_codex_define() {
 __hc_codex_define codex
 __hc_codex_define codex2
 unset -f __hc_codex_define __hc_codex_alias
+if [ -f "$HOME/.local/share/herdr-chibi/shell/chibi.py" ] && ! type herdr-chibi >/dev/null 2>&1; then
+  function herdr-chibi { command python3 -I "$HOME/.local/share/herdr-chibi/shell/chibi.py" "$@"; }
+fi
 @END@
 """.replace("@BEGIN@", BEGIN).replace("@END@", END).replace("@APP_MARK@", APP_MARK)
 

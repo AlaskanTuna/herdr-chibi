@@ -35,3 +35,7 @@ python3 tools/make_layout.py
 ```
 
 Keep personal font files, local account settings, real sessions and raw logs out of the repository. Share screenshots using demo data.
+
+## Releases
+
+Use [Conventional Commits and the Local Publisher](docs/releases.md#version-rules). Target the public source tree. Work on a branch until the change is ready for publication. [Cover and Cast Artwork](docs/art/README.md) describes screenshot fixtures and how to regenerate the README graphics.

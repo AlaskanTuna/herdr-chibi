@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Herdr Chibi · Cast Portraits</title>
+<link rel="stylesheet" href="font.css">
+<style>
+* {margin:0;box-sizing:border-box}
+main {background:#11162c;color:#fff7e9;font:700 38px Figtree,sans-serif}
+section {display:grid;grid-template-columns:repeat(5,1fr);padding:24px 48px 0;gap:36px}
+figure {text-align:center}
+img {display:block;image-rendering:pixelated;max-width:100%;width:232px;margin:auto}
+figcaption {padding:18px 0 32px;text-shadow:0 2px 0 #191332}
+#cast section {background:url(../../mods/chibi-sidebar/art/scene-night.png) center 39% / cover}
+#cast section+section {background-image:url(../../mods/chibi-sidebar/art/scene-late.png)}
+#poses {background:#1d1d40}
+</style>
+<main id="cast"></main>
+<main id="poses"></main>
+<script>
+function strip(id, rows) {
+  const section = document.createElement("section");
+  document.getElementById(id).append(section);
+  for (const [name, who, pose] of rows) {
+    const sprite = new Image();
+    sprite.src = "../../mods/chibi-sidebar/art/" + who + "-" + pose + "-144.png";
+    sprite.alt = who + " · " + pose;
+    const label = document.createElement("figcaption");
+    label.textContent = name;
+    const figure = document.createElement("figure");
+    figure.append(sprite, label);
+    section.append(figure);
+  }
+}
+strip("cast", [
+  ["Claude","claude","working"], ["GPT","gpt","needs"], ["Gemini","gemini","done"],
+  ["OpenCode","opencode","working"], ["Muse","muse","working"]
+]);
+strip("cast", [
+  ["DeepSeek","deepseek","done"], ["GLM","glm","working"], ["Kimi","kimi","sleep"],
+  ["MiniMax","minimax","working"], ["Qwen","qwen","done"]
+]);
+strip("poses", [
+  ["Working","claude","working"], ["Needs You","claude","needs"], ["Done","claude","done"],
+  ["Asleep","claude","sleep"], ["Out of Quota","claude","empty"]
+]);
+</script>
+</html>

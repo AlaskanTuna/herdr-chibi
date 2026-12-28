@@ -1,0 +1,14 @@
+[Unit]
+Description=Check and publish a finished Herdr Chibi commit
+ConditionPathExists=%h/CS/herdr-chibi-public/.git
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/CS/herdr-chibi-public
+Environment=PATH=%h/.local/share/herdr-chibi-publisher/venv/bin:%h/.bun/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TMPDIR=%t
+Environment=GIT_TERMINAL_PROMPT=0
+Environment=GH_PROMPT_DISABLED=1
+UMask=0077
+ExecStart=/bin/bash -ec 'test "$$(git branch --show-current)" = main || exit 0; git diff --quiet HEAD -- tools/release.py || exit 0; exec python3 -I tools/release.py watch --stage'
+TimeoutStartSec=35min

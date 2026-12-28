@@ -1,6 +1,10 @@
 # Changelog
 
-## Initial public version
+## v1.0.0
+
+- MIT license, a ten-character cast guide and a gallery of desktop scenarios.
+- Stable release archives, SHA-256 checks and one-command updates.
+- JSON commands for agents and an optional maintainer release timer.
 
 - Five clock-aware lake scenes with an optional motion setting.
 - Agent characters, workspace navigation, pane headers and tab controls.

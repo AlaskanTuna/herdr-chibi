@@ -1,75 +1,187 @@
-# Herdr Chibi
+<a id="top"></a>
+<p align="center">
+  <a href="#get-started"><img src="docs/images/banner.png" width="100%" alt="Herdr Chibi — Your Agents by the Lake. Five pixel characters stand together at sunset."></a>
+</p>
 
-See which coding agent needs you without opening every tab. Herdr Chibi adds a pixel-art lakeside scene to the [Herdr desktop app](https://github.com/herdrdev/herdr-app). Characters react to agent activity, the light follows your clock, and the sidebar shows workers and remaining quota when data is available.
+<h1 align="center">Herdr Chibi</h1>
+<p align="center">
+  <strong>See Which Coding Agent Needs You Without Opening Every Tab</strong><br>
+  A pixel-art layout for Herdr desktop with ten characters, five lakeside scenes and six desktop mods.
+</p>
+<p align="center">
+  <a href="#get-started"><strong>Get Started →</strong></a> ·
+  <a href="#meet-the-chibi-cast">Meet the Cast</a> ·
+  <a href="#a-day-in-herdr">See It in Action</a> ·
+  <a href="#update-chibi">Update</a> ·
+  <a href="https://github.com/AlaskanTuna/herdr-chibi/releases/latest">Latest Release</a>
+</p>
 
-![Sunset layout with agent status, a worker, quota hearts and a terminal running tests](docs/images/sunset.png)
+![Claude runs upload tests in the left pane while Codex waits for a decision about retries in the right pane. Four characters stand by the lake.](docs/images/split.png)
 
-*Herdr desktop on Linux. The project, agents and quota readings are demo data.*
+**One Tab, Two Agents, One Decision.** Claude is testing a fix. Codex has a question about the migration. The red exclamation mark tells you where to look first. Select the agent in the sidebar to jump to its pane.
 
-## Install
-
-1. Install the Herdr desktop app and its core. Open the app once, finish the welcome screen and close it. Use Python 3.12 or newer and Bash.
-2. On Linux, run the commands below. For the Windows app with a Linux shell, follow the [WSL setup](docs/setup.md#windows-app-with-wsl).
-3. Open Herdr and press **Ctrl+Shift+L** until you see **Chibi**.
-
-```sh
-git clone https://github.com/AlaskanTuna/herdr-chibi.git
-cd herdr-chibi
-python3 install.py
-python3 install.py --verify
-```
-
-The installer writes the Chibi layout, six mods, a local data collector and a marked Bash block. It records backups before replacing files. [Review the changes](docs/setup.md#what-changes) before installing. The base app and optional fonts are separate downloads.
-
-## Read the workspace
-
-| Where to look | What you can do |
-| --- | --- |
-| **Spaces and Agents** | Jump to the agent that needs input. Characters can be working, waiting for you, done, asleep or out of quota. |
-| **Tabs and pane headers** | Identify the current agent and see the model, context and output speed where supported. |
-| **Quota Left** | Each heart covers 20% of a limit. Pink tracks the five-hour window, teal the week. Hover for details. Missing data shows **Not Reported**. |
-| **Tab Stats** | Review token use, cache share and tracked worker costs for the selected tab. |
-| **Rest** | Set a focus interval and take a break without losing your place. |
-
-## Choose a scene
-
-In layout settings, leave **Follow Clock** on for local time or turn it off to select a scene. Switch **Motion** off for a still cast.
-
-| Dawn | Day | Sunset | Night | Late Night |
-| --- | --- | --- | --- | --- |
-| ![Dawn](mods/chibi-sidebar/art/scene-dawn.png) | ![Day](mods/chibi-sidebar/art/scene-day.png) | ![Sunset](mods/chibi-sidebar/art/scene-sunset.png) | ![Night](mods/chibi-sidebar/art/scene-night.png) | ![Late night](mods/chibi-sidebar/art/scene-late.png) |
-| 05–09 | 09–17 | 17–20 | 20–01 | 01–05 |
+*Captured in Herdr desktop on Linux. All projects, conversations, usage readings and costs in the screenshots are demo data.*
 
 <details>
-<summary>See the Day and Late Night layouts in Herdr</summary>
+<summary><strong>Explore the Guide</strong></summary>
 
-![Day layout with sample activity](docs/images/day.png)
-![Late Night layout with sample activity](docs/images/late.png)
+- [Meet the Chibi Cast](#meet-the-chibi-cast) · [Read the Poses](#read-the-poses)
+- [Get Started](#get-started) · [Ask Your Agent](#ask-your-agent)
+- [A Day in Herdr](#a-day-in-herdr) · [Choose Your Scene](#choose-your-scene)
+- [Update Chibi](#update-chibi) · [Remove Chibi](#remove-chibi)
+- [How It Works](#how-it-works) · [Help and Contributions](#help-and-contributions) · [Credits and License](#credits-and-license)
 
 </details>
 
-## Optional integrations
+## Meet the Chibi Cast
 
-**[agent-ops](https://github.com/AlaskanTuna/agent-ops)** supplies optional fanout data. Chibi can run on its own. To show quota, the collector invokes a local `fanout usage --json` if available. Worker history comes from local fanout event files. The private machine policy, deploy keys and GitOps timers are outside this project.
+![The ten characters. Claude, GPT, Gemini, OpenCode and Muse on the first row. DeepSeek, GLM, Kimi, MiniMax and Qwen on the second.](docs/images/cast.png)
 
-**[pico8](https://github.com/TolongLabs/pico8)** customizes Claude Code itself. When the installer detects pico8, Chibi can use a separate Claude overlay inside Herdr to avoid duplicate displays. The normal Claude profile stays in place outside the app.
+**Ten Characters, Five Spots by the Lake.** The sidebar gives priority to anyone waiting for you. Multiple sessions of the same character share one sprite. Its pose reflects the most urgent session. Individual sessions stay in the agent list.
 
-## Undo the installation
+**Who Shows Up?** Claude Code brings Claude, Codex brings GPT, and Antigravity brings Gemini. The collector can also identify characters from worker model names. A character match alone does not imply support for every usage metric.
 
-Choose a different layout, close Herdr and run this from the clone.
+### Read the Poses
 
-```sh
-python3 install.py --uninstall
+![Claude writing, raising an alert, celebrating, sleeping and showing a broken heart for an exhausted limit.](docs/images/poses.png)
+
+**A Red Mark Means Your Turn.** A sleeping character is idle. A broken heart means the reported quota is empty. If an agent needs input and its quota runs out, the request for input takes priority.
+
+<details>
+<summary><strong>Browse All 50 Sprites</strong></summary>
+
+| Character | Working | Needs You | Done | Asleep | Out of Quota |
+| --- | --- | --- | --- | --- | --- |
+| Claude | <img width="84" src="mods/chibi-sidebar/art/claude-working-144.png" alt="Claude working"> | <img width="84" src="mods/chibi-sidebar/art/claude-needs-144.png" alt="Claude needs input"> | <img width="84" src="mods/chibi-sidebar/art/claude-done-144.png" alt="Claude finished"> | <img width="84" src="mods/chibi-sidebar/art/claude-sleep-144.png" alt="Claude asleep"> | <img width="84" src="mods/chibi-sidebar/art/claude-empty-144.png" alt="Claude out of quota"> |
+| GPT | <img width="84" src="mods/chibi-sidebar/art/gpt-working-144.png" alt="GPT working"> | <img width="84" src="mods/chibi-sidebar/art/gpt-needs-144.png" alt="GPT needs input"> | <img width="84" src="mods/chibi-sidebar/art/gpt-done-144.png" alt="GPT finished"> | <img width="84" src="mods/chibi-sidebar/art/gpt-sleep-144.png" alt="GPT asleep"> | <img width="84" src="mods/chibi-sidebar/art/gpt-empty-144.png" alt="GPT out of quota"> |
+| Gemini | <img width="84" src="mods/chibi-sidebar/art/gemini-working-144.png" alt="Gemini working"> | <img width="84" src="mods/chibi-sidebar/art/gemini-needs-144.png" alt="Gemini needs input"> | <img width="84" src="mods/chibi-sidebar/art/gemini-done-144.png" alt="Gemini finished"> | <img width="84" src="mods/chibi-sidebar/art/gemini-sleep-144.png" alt="Gemini asleep"> | <img width="84" src="mods/chibi-sidebar/art/gemini-empty-144.png" alt="Gemini out of quota"> |
+| OpenCode | <img width="84" src="mods/chibi-sidebar/art/opencode-working-144.png" alt="OpenCode working"> | <img width="84" src="mods/chibi-sidebar/art/opencode-needs-144.png" alt="OpenCode needs input"> | <img width="84" src="mods/chibi-sidebar/art/opencode-done-144.png" alt="OpenCode finished"> | <img width="84" src="mods/chibi-sidebar/art/opencode-sleep-144.png" alt="OpenCode asleep"> | <img width="84" src="mods/chibi-sidebar/art/opencode-empty-144.png" alt="OpenCode out of quota"> |
+| Muse | <img width="84" src="mods/chibi-sidebar/art/muse-working-144.png" alt="Muse working"> | <img width="84" src="mods/chibi-sidebar/art/muse-needs-144.png" alt="Muse needs input"> | <img width="84" src="mods/chibi-sidebar/art/muse-done-144.png" alt="Muse finished"> | <img width="84" src="mods/chibi-sidebar/art/muse-sleep-144.png" alt="Muse asleep"> | <img width="84" src="mods/chibi-sidebar/art/muse-empty-144.png" alt="Muse out of quota"> |
+| DeepSeek | <img width="84" src="mods/chibi-sidebar/art/deepseek-working-144.png" alt="DeepSeek working"> | <img width="84" src="mods/chibi-sidebar/art/deepseek-needs-144.png" alt="DeepSeek needs input"> | <img width="84" src="mods/chibi-sidebar/art/deepseek-done-144.png" alt="DeepSeek finished"> | <img width="84" src="mods/chibi-sidebar/art/deepseek-sleep-144.png" alt="DeepSeek asleep"> | <img width="84" src="mods/chibi-sidebar/art/deepseek-empty-144.png" alt="DeepSeek out of quota"> |
+| GLM | <img width="84" src="mods/chibi-sidebar/art/glm-working-144.png" alt="GLM working"> | <img width="84" src="mods/chibi-sidebar/art/glm-needs-144.png" alt="GLM needs input"> | <img width="84" src="mods/chibi-sidebar/art/glm-done-144.png" alt="GLM finished"> | <img width="84" src="mods/chibi-sidebar/art/glm-sleep-144.png" alt="GLM asleep"> | <img width="84" src="mods/chibi-sidebar/art/glm-empty-144.png" alt="GLM out of quota"> |
+| Kimi | <img width="84" src="mods/chibi-sidebar/art/kimi-working-144.png" alt="Kimi working"> | <img width="84" src="mods/chibi-sidebar/art/kimi-needs-144.png" alt="Kimi needs input"> | <img width="84" src="mods/chibi-sidebar/art/kimi-done-144.png" alt="Kimi finished"> | <img width="84" src="mods/chibi-sidebar/art/kimi-sleep-144.png" alt="Kimi asleep"> | <img width="84" src="mods/chibi-sidebar/art/kimi-empty-144.png" alt="Kimi out of quota"> |
+| MiniMax | <img width="84" src="mods/chibi-sidebar/art/minimax-working-144.png" alt="MiniMax working"> | <img width="84" src="mods/chibi-sidebar/art/minimax-needs-144.png" alt="MiniMax needs input"> | <img width="84" src="mods/chibi-sidebar/art/minimax-done-144.png" alt="MiniMax finished"> | <img width="84" src="mods/chibi-sidebar/art/minimax-sleep-144.png" alt="MiniMax asleep"> | <img width="84" src="mods/chibi-sidebar/art/minimax-empty-144.png" alt="MiniMax out of quota"> |
+| Qwen | <img width="84" src="mods/chibi-sidebar/art/qwen-working-144.png" alt="Qwen working"> | <img width="84" src="mods/chibi-sidebar/art/qwen-needs-144.png" alt="Qwen needs input"> | <img width="84" src="mods/chibi-sidebar/art/qwen-done-144.png" alt="Qwen finished"> | <img width="84" src="mods/chibi-sidebar/art/qwen-sleep-144.png" alt="Qwen asleep"> | <img width="84" src="mods/chibi-sidebar/art/qwen-empty-144.png" alt="Qwen out of quota"> |
+
+</details>
+
+## Get Started
+
+**Before You Install** — Use [Herdr desktop](https://github.com/herdrdev/herdr-app) with its core, Bash, Git and Python 3.12 or later. Open the desktop app once, finish the welcome screen and close it. The terminal-only client has its own layout.
+
+### Linux Desktop
+
+1. **Install the Latest Stable Release** from a fresh clone.
+
+   ```sh
+   git clone https://github.com/AlaskanTuna/herdr-chibi.git
+   cd herdr-chibi
+   python3 -I shell/chibi.py install
+   ```
+
+2. **Select Chibi** in Herdr with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>.
+3. **Check Your Setup** in a new Bash terminal with `herdr-chibi verify`.
+
+**Using Windows With WSL?** Follow the [WSL setup](docs/setup.md#windows-app-with-wsl) so the layout goes to the Windows app. For offline installation, fonts and shell options, see [Setup and Customization](docs/setup.md).
+
+### Ask Your Agent
+
+Give your coding agent this request in a terminal on the machine that runs Herdr.
+
+```text
+Set up https://github.com/AlaskanTuna/herdr-chibi using its AGENTS.md.
+Check this machine for Herdr desktop, its core and an existing Chibi install.
+Identify the correct app folder, including Windows paths under WSL.
+Use the stable release. Preserve local edits, credentials and my launcher choice.
+Do not close a running session. Verify the files and tell me how to select Chibi.
 ```
 
-The installer restores backed-up files where safe and leaves later edits for review. Read its output before removing any backups.
+[Agent Instructions](AGENTS.md) · [Machine-Readable Commands](docs/releases.md#agent-commands) · [What Changes on Disk](docs/setup.md#what-changes)
 
-## Documentation
+## A Day in Herdr
 
-| Guide | Use it for |
+### Start With the Whole Team
+
+![The sunrise workspace with five characters, three projects, agent statuses, quota hearts and a Rest panel showing the day's focus periods.](docs/images/rest.png)
+
+**Find the Blocker.** Five characters share the morning shift. Codex needs input on a migration while two other agents keep working. The Rest panel shows the length of your current stretch and where you took breaks.
+
+### Check the Budget Before Another Run
+
+![Tab Stats reports 13 worker runs, a cache share of 89 percent, 1.6 million new tokens and 17 cents in reported paid usage.](docs/images/stats.png)
+
+**Open Tab Stats.** See which workers ran, how often they retried and which costs were reported. A plan, a measured zero and a missing reading mean different things. This example shows 13 worker runs and $0.17 in paid usage.
+
+<details>
+<summary><strong>See What Happens When Codex Hits Its Limit</strong></summary>
+
+![The Codex row shows Limit, the GPT sprite has a broken heart and the quota row has no filled hearts.](docs/images/break.png)
+
+**Read the Hearts.** Each heart represents 20% of a limit. Pink shows the five-hour window and teal shows the week. Hover over an account for exact readings. An unavailable reading says **Not Reported**.
+
+</details>
+
+### Step Away While Your Agents Work
+
+![Claude raises a stretch reminder after 52 minutes with buttons to start a five-minute break or ask again in fifteen minutes.](docs/images/prompt.png)
+
+**Take Five.** Start a five-minute break or ask again in fifteen minutes. The agents keep working. Rest also has a separate wind-down reminder for late sessions.
+
+### Choose Your Scene
+
+| Dawn | Day | Sunset | Night | Late Night |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Dawn](mods/chibi-sidebar/art/scene-dawn.png) | ![Day](mods/chibi-sidebar/art/scene-day.png) | ![Sunset](mods/chibi-sidebar/art/scene-sunset.png) | ![Night](mods/chibi-sidebar/art/scene-night.png) | ![Late Night](mods/chibi-sidebar/art/scene-late.png) |
+| 05–09 | 09–17 | 17–20 | 20–01 | 01–05 |
+
+**Follow the Clock.** Leave **Follow Clock** on to match local time. Turn it off to keep your favorite scene. Switch off **Motion** for still characters.
+
+<details>
+<summary><strong>Compare the Same Workspace Across Three Scenes</strong></summary>
+
+![Day with a blue sky over the upload test workspace.](docs/images/day.png)
+![Sunset with a warm orange lake behind the sidebar.](docs/images/sunset.png)
+![Late Night with stars and a deep blue terminal background.](docs/images/late.png)
+
+</details>
+
+## Update Chibi
+
+**Check for a Release** with `herdr-chibi check`. Close Herdr before installing an update.
+
+```sh
+herdr-chibi update
+```
+
+**Keep Your Settings.** The updater reuses the installed app directory, fonts and launcher preference. It checks the release archive against GitHub's SHA-256 digest and verifies the installed files. It stops if a managed file has local edits. Updates run on request.
+
+**Already Installed From Source?** [Switch to Releases](docs/setup.md#update-or-remove) from your existing clone. To receive notifications, choose **Watch → Custom → Releases** on GitHub.
+
+### Remove Chibi
+
+Select a different layout, close Herdr and run `python3 install.py --uninstall` from your clone. The installer restores backups where safe and reports later edits. See [Removal and Recovery](docs/setup.md#update-or-remove) if you have a staging timer.
+
+## How It Works
+
+| Component | What It Does |
 | --- | --- |
-| [Setup and customization](docs/setup.md) | Linux, WSL, fonts, shell integration, updates and removal |
-| [Architecture and data access](docs/architecture.md) | Panel map, local files, optional integrations and privacy |
-| [Troubleshooting](docs/troubleshooting.md) | Layout, shell, missing readings and recovery |
-| [Contributing](CONTRIBUTING.md) | Testing code, art and installation changes |
-| [Changelog](CHANGELOG.md) · [Agent guide](AGENTS.md) | Release history and repository conventions |
+| [Sidebar](mods/chibi-sidebar) | Lists spaces, agents and workers. Places the cast and displays quota hearts. |
+| [Pane Headers](mods/chibi-head) and [Tabs](mods/chibi-tabs) | Show available model, context and speed readings. Switch tabs or split a pane. |
+| [Tab Stats](mods/chibi-stats) | Groups worker runs, tokens, cache and cost by tab. |
+| [Rest](mods/chibi-rest) and [Reminders](mods/chibi-reminder) | Track focus intervals and show optional break prompts. |
+
+**Local Data.** The [Python collector](collector/chibi_data.py) reads local process data and session records that can contain private text. The layout works without a GitHub login or a new provider key. Release checks contact GitHub. See [Architecture and Data Access](docs/architecture.md) for the full data flow.
+
+**Optional Integrations.** [agent-ops](https://github.com/AlaskanTuna/agent-ops) supplies worker history and quota through local fanout events and `fanout usage --json`. If you use [pico8](https://github.com/TolongLabs/pico8), Chibi can use a separate Claude overlay inside Herdr. Neither project is required for the layout.
+
+## Help and Contributions
+
+[Setup](docs/setup.md) · [Troubleshooting](docs/troubleshooting.md) · [Report a Bug](https://github.com/AlaskanTuna/herdr-chibi/issues/new) · [Contributing](CONTRIBUTING.md) · [Release Flow](docs/releases.md) · [Changelog](CHANGELOG.md)
+
+## Credits and License
+
+**Built for [Herdr](https://github.com/herdrdev/herdr-app).** This independent customization includes project sprites and scenes. The [cover artwork](docs/art/README.md) combines an AI-generated landscape, original Chibi sprites, HTML and SVG typography. The examples above show the actual desktop layout.
+
+**[MIT License](LICENSE)** © 2026 AlaskanTuna. The documentation fonts retain their SIL Open Font Licenses. Third-party names and marks belong to their owners.
+
+<p align="right"><a href="#top">Back to Top ↑</a></p>
