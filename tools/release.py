@@ -182,17 +182,32 @@ def publish(job, archive, digest):
     require({a["name"]: a.get("digest") for a in info["assets"]} == expected, "Remote assets differ")
     if info["isDraft"]:
         gh("release", "edit", tag, "--draft=false", "--latest")
-    require(not release_info(tag)["isDraft"], "Release is still a draft")
-    return info["url"]
+    published = release_info(tag)
+    require(not published["isDraft"], "Release is still a draft")
+    return published["url"]
+
+
+def check_queue(base, ready, installed, previous):
+    """Replace only an intact bundle queued by this publisher for the last release."""
+    if ready["version"] == installed:
+        return
+    require(ready["version"] == previous and previous and VERSION.fullmatch(previous),
+            "Another staged update is pending")
+    folder = base / ("src-" + previous)
+    actual = {str(p.relative_to(folder)): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in sorted(folder.rglob("*")) if p.is_file() and not p.is_symlink()}
+    require(actual and actual == ready["files"], "Queued files changed. Check the staging directory.")
 
 
 def stage(archive, digest, tag):
     base = Path.home() / ".local/share/herdr-chibi-update"
     require((base / "machine.json").is_file() and (base / "herdr_update.py").is_file(), "No staged-install profile")
-    ready = json.loads((base / "ready.json").read_text())["version"]
-    if ready == tag:
+    ready = json.loads((base / "ready.json").read_text())
+    if ready["version"] == tag:
         return
-    require(ready == json.loads((base / "installed.json").read_text())["version"], "Previous update still pending")
+    receipt = STATE / "published.json"
+    previous = json.loads(receipt.read_text())["tag"] if receipt.exists() else None
+    check_queue(base, ready, json.loads((base / "installed.json").read_text())["version"], previous)
     cmd(sys.executable, "-I", "install.py", "--verify")
     cmd(sys.executable, "-I", str(base / "herdr_update.py"), "--stage", str(archive),
         "--sha", digest, "--version", tag, capture=False)

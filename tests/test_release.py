@@ -108,3 +108,35 @@ def test_real_upgrade(tmp_path, monkeypatch):
     point("v1.0.0")
     assert run("update")["state"] == "current"
     assert run("verify")["installed"] == "v1.1.0"
+
+
+def test_queue_replaces_only_previous_intact_publisher_bundle(tmp_path):
+    root = tmp_path / "src-v1.0.0"
+    root.mkdir()
+    (root / "install.py").write_bytes(b"original")
+    ready = dict(version="v1.0.0", files={"install.py": hashlib.sha256(b"original").hexdigest()})
+    release.check_queue(tmp_path, ready, "older", "v1.0.0")
+    with pytest.raises(ValueError, match="Another staged"):
+        release.check_queue(tmp_path, ready, "older", "v0.9.0")
+    (root / "install.py").write_text("user edit")
+    with pytest.raises(ValueError, match="Queued files changed"):
+        release.check_queue(tmp_path, ready, "older", "v1.0.0")
+
+
+def test_publish_records_the_public_url(monkeypatch, tmp_path):
+    tag, head = "v1.0.1", "1" * 40
+    job = dict(tag=tag, commit=head, changes="v1.0.0..HEAD")
+    name = f"herdr-chibi-{tag}.tar.gz"
+    sha = "2" * 64
+    (tmp_path / "SHA256SUMS").write_bytes(b"checksums")
+    expected = [{"name": name, "digest": "sha256:" + sha},
+                {"name": "SHA256SUMS", "digest": "sha256:" + hashlib.sha256(b"checksums").hexdigest()}]
+    public = "https://github.com/AlaskanTuna/herdr-chibi/releases/tag/" + tag
+    draft = dict(url="temporary", isDraft=True, isPrerelease=False, assets=expected)
+    steps = iter([draft, draft, dict(draft, isDraft=False, url=public)])
+    monkeypatch.setattr(release, "plan", lambda: job)
+    monkeypatch.setattr(release, "cmd", lambda *args: "AlaskanTuna")
+    monkeypatch.setattr(release, "git", lambda *args: head + "\trefs/heads/main" if args[0] == "ls-remote" else "")
+    monkeypatch.setattr(release, "gh", lambda *args: None)
+    monkeypatch.setattr(release, "release_info", lambda _: next(steps))
+    assert release.publish(job, tmp_path / name, sha) == public

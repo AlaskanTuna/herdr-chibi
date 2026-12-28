@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1
+
+- Record the public GitHub release URL after publishing a draft.
+- Queue the latest release when the desktop stays open across versions. Preserve unrelated pending installations.
+
 ## v1.0.0
 
 - MIT license, a ten-character cast guide and a gallery of desktop scenarios.

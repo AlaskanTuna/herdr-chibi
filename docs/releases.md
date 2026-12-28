@@ -21,7 +21,7 @@ This section applies only to the maintainer. User installations never enable a p
 2. **Commit to Main.** On the configured publishing workstation, a clean local `main` is the release signal. Its user timer runs after startup and about every five minutes. It publishes the latest clean commit, grouping changes made before a check. Bring reviewed remote work into this checkout with a fast-forward. The timer never pulls or executes remote changes on its own.
 3. **Validate the Snapshot.** The publisher archives the exact commit, checks paths, runs Gitleaks on history and files, runs pytest, Bun and Claude plugin tests, and exercises a disposable installation, verification and removal. Test the real desktop separately for visual changes.
 4. **Publish the Release.** The publisher checks the branch and destination again and pushes the branch and lightweight tag atomically. It creates a draft, uploads the small runtime and `SHA256SUMS`, compares both digests with GitHub and makes the release public. GitHub also provides source archives. The source archives lack the generated `shell/VERSION` marker.
-5. **Stage Locally.** With `--stage`, the publisher passes the same runtime to an existing maintainer staging profile. Its separate desktop timer waits for the app to close. Users on other machines choose when to run `herdr-chibi update`.
+5. **Stage Locally.** With `--stage`, the publisher passes the same runtime to an existing maintainer staging profile. Its separate desktop timer waits for the app to close. If another release arrives first, the publisher can supersede its own intact pending bundle. It stops on an unknown queue or changed payload. Users on other machines choose when to run `herdr-chibi update`.
 
 ### Version Rules
 
