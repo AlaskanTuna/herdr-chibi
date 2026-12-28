@@ -1343,6 +1343,8 @@ def test_chmod_refused_does_not_stop_the_install(src, home, tmp_path, mod, monke
 
 
 def test_chmod_ignored_silently_is_noticed_and_harmless(src, home, tmp_path, mod, monkeypatch, capsys):
+    # Request a mode different from the default created by either umask 022 or 077.
+    (src / "mods/chibi-cast/main.js").chmod(0o755)
     app = app_of(tmp_path)
     real = os.chmod
     monkeypatch.setattr(os, "chmod", lambda p, mode, *a, **k: None if str(p).startswith(str(app.parent.parent.parent)) else real(p, mode, *a, **k))
@@ -2066,7 +2068,7 @@ def test_our_own_temp_files_are_cleaned_up_on_resume_and_uninstall(src, home, mo
 
 # ---- review round 1: drvfs detection, Windows paths, unmounted drives, the app running -----------------------------------------
 MOUNTINFO = """22 1 8:1 / / rw,relatime - ext4 /dev/sdc rw
-60 22 0:50 / /mnt/c rw,noatime - 9p C:\\\\134 rw,dirsync,aname=drvfs;path=C:\\\;uid=1000;gid=1000;metadata;symlinkroot=/mnt/,mmap,access=client,msize=65536,trans=fd
+60 22 0:50 / /mnt/c rw,noatime - 9p C:\\\\134 rw,dirsync,aname=drvfs;path=C:\\\\;uid=1000;gid=1000;metadata;symlinkroot=/mnt/,mmap,access=client,msize=65536,trans=fd
 61 22 0:51 / /mnt/wslg rw,relatime - 9p none rw,aname=wslg,cache=5
 62 22 0:52 / /data rw,relatime - drvfs D:\\\\134 rw,uid=1000
 63 22 0:53 / /tmp rw - tmpfs tmpfs rw
