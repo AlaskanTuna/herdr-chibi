@@ -1,0 +1,74 @@
+[
+ {
+  "id": "claude",
+  "kind": "subscription",
+  "meters": [
+   {
+    "label": "week",
+    "leftPct": 93
+   },
+   {
+    "label": "week Fable",
+    "leftPct": 88
+   }
+  ]
+ },
+ {
+  "id": "claude2",
+  "kind": "subscription",
+  "meters": [],
+  "problem": "sign in again"
+ },
+ {
+  "id": "codex",
+  "kind": "subscription",
+  "meters": [
+   {
+    "label": "5h",
+    "leftPct": 18
+   },
+   {
+    "label": "week",
+    "leftPct": 26
+   }
+  ]
+ },
+ {
+  "id": "codex2",
+  "kind": "subscription",
+  "meters": [
+   {
+    "label": "5h",
+    "leftPct": 100
+   },
+   {
+    "label": "week",
+    "leftPct": 100
+   }
+  ]
+ },
+ {
+  "id": "agy",
+  "kind": "subscription",
+  "meters": [
+   {
+    "label": "week",
+    "leftPct": 100
+   },
+   {
+    "label": "5h",
+    "leftPct": 98
+   },
+   {
+    "label": "week Claude/GPT",
+    "leftPct": 100
+   }
+  ]
+ },
+ {
+  "id": "openrouter",
+  "kind": "api",
+  "meters": [],
+  "problem": "key refused"
+ }
+]

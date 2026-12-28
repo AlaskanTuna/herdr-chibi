@@ -1,0 +1,269 @@
+{
+ "chibi_fixture": true,
+ "always_animate": false,
+ "spaces": [
+  {
+   "id": "s-Space 0",
+   "name": "Space 0",
+   "status": null,
+   "active": true
+  },
+  {
+   "id": "s-Space 1",
+   "name": "Space 1",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 2",
+   "name": "Space 2",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 3",
+   "name": "Space 3",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 4",
+   "name": "Space 4",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 5",
+   "name": "Space 5",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 6",
+   "name": "Space 6",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 7",
+   "name": "Space 7",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 8",
+   "name": "Space 8",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 9",
+   "name": "Space 9",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 10",
+   "name": "Space 10",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 11",
+   "name": "Space 11",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 12",
+   "name": "Space 12",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Space 13",
+   "name": "Space 13",
+   "status": null,
+   "active": false
+  }
+ ],
+ "agents": [
+  {
+   "address": "m0",
+   "pane": "m0",
+   "space": "Space 0",
+   "space_name": "Space 0",
+   "tab": "Tab 0",
+   "tab_name": "Tab 0",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 1,
+   "focused": true,
+   "title": ""
+  },
+  {
+   "address": "m1",
+   "pane": "m1",
+   "space": "Space 1",
+   "space_name": "Space 1",
+   "tab": "Tab 1",
+   "tab_name": "Tab 1",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 2,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m2",
+   "pane": "m2",
+   "space": "Space 2",
+   "space_name": "Space 2",
+   "tab": "Tab 2",
+   "tab_name": "Tab 2",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 3,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m3",
+   "pane": "m3",
+   "space": "Space 3",
+   "space_name": "Space 3",
+   "tab": "Tab 3",
+   "tab_name": "Tab 3",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 4,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m4",
+   "pane": "m4",
+   "space": "Space 4",
+   "space_name": "Space 4",
+   "tab": "Tab 4",
+   "tab_name": "Tab 4",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 5,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m5",
+   "pane": "m5",
+   "space": "Space 5",
+   "space_name": "Space 5",
+   "tab": "Tab 5",
+   "tab_name": "Tab 5",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 6,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m6",
+   "pane": "m6",
+   "space": "Space 6",
+   "space_name": "Space 6",
+   "tab": "Tab 6",
+   "tab_name": "Tab 6",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 7,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m7",
+   "pane": "m7",
+   "space": "Space 7",
+   "space_name": "Space 7",
+   "tab": "Tab 7",
+   "tab_name": "Tab 7",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 8,
+   "focused": false,
+   "title": ""
+  },
+  {
+   "address": "m8",
+   "pane": "m8",
+   "space": "Space 8",
+   "space_name": "Space 8",
+   "tab": "Tab 8",
+   "tab_name": "Tab 8",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 9,
+   "focused": false,
+   "title": ""
+  }
+ ],
+ "workers": [
+  {
+   "harness": "meta",
+   "model": "muse-ember-1.1",
+   "minutes": 2
+  },
+  {
+   "harness": "openrouter-fanout",
+   "model": "glm-5.3",
+   "minutes": 1
+  },
+  {
+   "harness": "x",
+   "model": "kimi-k3",
+   "minutes": 4
+  }
+ ],
+ "quota": {
+  "accounts": [
+   {
+    "name": "Claude",
+    "h5": 80,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Claude 2",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex",
+    "h5": 100,
+    "week": 20,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex 2",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "AGY",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   }
+  ]
+ }
+}

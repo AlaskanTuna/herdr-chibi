@@ -1,0 +1,144 @@
+{
+ "chibi_stats_fixture": true,
+ "name": "Herdr Design",
+ "since_min": 400,
+ "data": {
+  "runs": 78,
+  "new_tokens": 1600000,
+  "cache_pct": 89,
+  "paid_usd": 0.17,
+  "paid_partial": false,
+  "rows": [
+   {
+    "who": "claude",
+    "name": "Claude Code",
+    "runs": null,
+    "failed": null,
+    "seconds": 9660,
+    "new_tokens": 212000,
+    "cached": 4700000,
+    "cost": "Plan"
+   },
+   {
+    "who": "muse",
+    "name": "muse-ember-1.1",
+    "runs": 1,
+    "failed": 0,
+    "seconds": 9660,
+    "new_tokens": 212000,
+    "cached": 4700000,
+    "cost": 0.17
+   },
+   {
+    "who": "glm",
+    "name": "glm-5.3",
+    "runs": 2,
+    "failed": 1,
+    "seconds": 1200,
+    "new_tokens": 1200000,
+    "cached": 7500000,
+    "cost": "Plan"
+   },
+   {
+    "who": "kimi",
+    "name": "kimi-k3",
+    "runs": 3,
+    "failed": 2,
+    "seconds": 300,
+    "new_tokens": 212000,
+    "cached": 764000,
+    "cost": 0.002
+   },
+   {
+    "who": "minimax",
+    "name": "minimax-m3",
+    "runs": 4,
+    "failed": 0,
+    "seconds": 300,
+    "new_tokens": null,
+    "cached": null,
+    "cost": null
+   },
+   {
+    "who": "qwen",
+    "name": "qwen-4",
+    "runs": 5,
+    "failed": 1,
+    "seconds": 9,
+    "new_tokens": 12000,
+    "cached": 12000,
+    "cost": 0.17
+   },
+   {
+    "who": "deepseek",
+    "name": "deepseek-v4-flash",
+    "runs": 6,
+    "failed": 2,
+    "seconds": 9660,
+    "new_tokens": 212000,
+    "cached": 4700000,
+    "cost": "Plan"
+   },
+   {
+    "who": "gpt",
+    "name": "gpt-6-luna",
+    "runs": 7,
+    "failed": 0,
+    "seconds": 1200,
+    "new_tokens": 1200000,
+    "cached": 7500000,
+    "cost": 0.002
+   },
+   {
+    "who": "gemini",
+    "name": "gemini-4-hydrogen",
+    "runs": 8,
+    "failed": 1,
+    "seconds": 300,
+    "new_tokens": 212000,
+    "cached": 764000,
+    "cost": null
+   },
+   {
+    "who": "muse",
+    "name": "muse-ember-1.1",
+    "runs": 9,
+    "failed": 2,
+    "seconds": 300,
+    "new_tokens": null,
+    "cached": null,
+    "cost": 0.17
+   },
+   {
+    "who": "glm",
+    "name": "glm-5.3",
+    "runs": 10,
+    "failed": 0,
+    "seconds": 9,
+    "new_tokens": 12000,
+    "cached": 12000,
+    "cost": "Plan"
+   },
+   {
+    "who": "kimi",
+    "name": "kimi-k3",
+    "runs": 11,
+    "failed": 1,
+    "seconds": 9660,
+    "new_tokens": 212000,
+    "cached": 4700000,
+    "cost": 0.002
+   },
+   {
+    "who": "minimax",
+    "name": "minimax-m3",
+    "runs": 12,
+    "failed": 2,
+    "seconds": 1200,
+    "new_tokens": 1200000,
+    "cached": 7500000,
+    "cost": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+__pycache__/
+.pytest_cache/
+.superpowers/
+mods/*/gpui-kit.d.ts
+mods/*/jsconfig.json
+*.ttf
+*.otf
+*.woff
+*.woff2
+.env
+.env.*
+.venv/
+*.pyc
+node_modules/
+.claude-plugin/types/
+graphify-out/

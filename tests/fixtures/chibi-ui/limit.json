@@ -1,0 +1,83 @@
+{
+ "chibi_fixture": true,
+ "always_animate": false,
+ "spaces": [
+  {
+   "id": "s-Lakeview",
+   "name": "Lakeview",
+   "status": "blocked",
+   "active": true
+  },
+  {
+   "id": "s-Fern",
+   "name": "Fern",
+   "status": null,
+   "active": false
+  }
+ ],
+ "agents": [
+  {
+   "address": "a1",
+   "pane": "a1",
+   "space": "Lakeview",
+   "space_name": "Lakeview",
+   "tab": "Upload Retry",
+   "tab_name": "Upload Retry",
+   "status": "idle",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 40,
+   "focused": true,
+   "title": ""
+  },
+  {
+   "address": "a2",
+   "pane": "a2",
+   "space": "Lakeview",
+   "space_name": "Lakeview",
+   "tab": "Migration Review",
+   "tab_name": "Migration Review",
+   "status": "working",
+   "app": "codex",
+   "name": "Codex",
+   "minutes": 31,
+   "focused": false,
+   "title": ""
+  }
+ ],
+ "workers": [],
+ "quota": {
+  "accounts": [
+   {
+    "name": "Claude",
+    "h5": 40,
+    "week": 80,
+    "h5_limit": true
+   },
+   {
+    "name": "Claude 2",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "Codex",
+    "h5": 0,
+    "week": 0,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex 2",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "AGY",
+    "h5": null,
+    "week": 100,
+    "h5_limit": false
+   }
+  ]
+ }
+}

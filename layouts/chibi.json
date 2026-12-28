@@ -1,0 +1,330 @@
+{
+  "id": "root",
+  "type": "row",
+  "title": "Chibi",
+  "titlebar": "none",
+  "resizable": false,
+  "options": {
+    "scene": {
+      "kind": "choice",
+      "label": "Scene",
+      "description": "The lake behind the window. Used when Follow clock is off.",
+      "default": "night",
+      "choices": [
+        {
+          "value": "dawn",
+          "label": "Dawn"
+        },
+        {
+          "value": "day",
+          "label": "Day"
+        },
+        {
+          "value": "sunset",
+          "label": "Sunset"
+        },
+        {
+          "value": "night",
+          "label": "Night"
+        },
+        {
+          "value": "late",
+          "label": "Late Night"
+        }
+      ],
+      "set": {
+        "dawn": {
+          "root": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/scene-dawn.png",
+              "fit": "cover"
+            }
+          },
+          "chibi-main": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/empty-dawn.png",
+              "fit": "cover"
+            },
+            "content": {
+              "pane": {
+                "background": {
+                  "image": "mods/chibi-sidebar/art/blur-dawn.png",
+                  "fit": "cover"
+                }
+              }
+            }
+          },
+          "chibi-tabs": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/tab-dawn.png",
+              "fit": "cover"
+            }
+          }
+        },
+        "day": {
+          "root": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/scene-day.png",
+              "fit": "cover"
+            }
+          },
+          "chibi-main": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/empty-day.png",
+              "fit": "cover"
+            },
+            "content": {
+              "pane": {
+                "background": {
+                  "image": "mods/chibi-sidebar/art/blur-day.png",
+                  "fit": "cover"
+                }
+              }
+            }
+          },
+          "chibi-tabs": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/tab-day.png",
+              "fit": "cover"
+            }
+          }
+        },
+        "sunset": {
+          "root": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/scene-sunset.png",
+              "fit": "cover"
+            }
+          },
+          "chibi-main": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/empty-sunset.png",
+              "fit": "cover"
+            },
+            "content": {
+              "pane": {
+                "background": {
+                  "image": "mods/chibi-sidebar/art/blur-sunset.png",
+                  "fit": "cover"
+                }
+              }
+            }
+          },
+          "chibi-tabs": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/tab-sunset.png",
+              "fit": "cover"
+            }
+          }
+        },
+        "night": {
+          "root": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/scene-night.png",
+              "fit": "cover"
+            }
+          },
+          "chibi-main": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/empty-night.png",
+              "fit": "cover"
+            },
+            "content": {
+              "pane": {
+                "background": {
+                  "image": "mods/chibi-sidebar/art/blur-night.png",
+                  "fit": "cover"
+                }
+              }
+            }
+          },
+          "chibi-tabs": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/tab-night.png",
+              "fit": "cover"
+            }
+          }
+        },
+        "late": {
+          "root": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/scene-late.png",
+              "fit": "cover"
+            }
+          },
+          "chibi-main": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/empty-late.png",
+              "fit": "cover"
+            },
+            "content": {
+              "pane": {
+                "background": {
+                  "image": "mods/chibi-sidebar/art/blur-late.png",
+                  "fit": "cover"
+                }
+              }
+            }
+          },
+          "chibi-tabs": {
+            "background": {
+              "image": "mods/chibi-sidebar/art/tab-late.png",
+              "fit": "cover"
+            }
+          }
+        }
+      }
+    },
+    "follow_clock": {
+      "kind": "switch",
+      "label": "Follow Clock",
+      "description": "Dawn 5-9, Day 9-17, Sunset 17-20, Night 20-1, Late Night 1-5.",
+      "default": true
+    },
+    "motion": {
+      "kind": "switch",
+      "label": "Motion",
+      "description": "Characters bob and breathe while this window has focus.",
+      "default": true
+    }
+  },
+  "theme": "graphite",
+  "colors": {
+    "background": "#0d0e1e",
+    "foreground": "#f3f4fb",
+    "canvas": "#12142a",
+    "chrome": "#12142a",
+    "accent": "#5fe3da",
+    "border": "#ffffff42",
+    "muted": "#c3c7da"
+  },
+  "terminal_opacity": 0.52,
+  "terminal_padding": [
+    8,
+    16
+  ],
+  "ui_font": "Rounded Mplus 1c",
+  "background": {
+    "image": "mods/chibi-sidebar/art/scene-night.png",
+    "fit": "cover"
+  },
+  "padding": 8,
+  "gap": 8,
+  "children": [
+    {
+      "id": "chibi-side",
+      "type": "column",
+      "size": {
+        "px": 240
+      },
+      "gap": 0,
+      "resizable": false,
+      "children": [
+        {
+          "id": "chibi-sidebar",
+          "type": "block",
+          "content": {
+            "mod": "chibi-sidebar"
+          }
+        },
+        {
+          "id": "chibi-rest-host",
+          "type": "block",
+          "size": {
+            "px": 0
+          },
+          "content": {
+            "mod": "chibi-rest"
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "gap": 8,
+      "resizable": false,
+      "children": [
+        {
+          "id": "chibi-tabs",
+          "type": "block",
+          "size": {
+            "px": 38
+          },
+          "window_drag": true,
+          "radius": 8,
+          "border": {
+            "width": 1,
+            "color": "#ffffff42"
+          },
+          "background": {
+            "image": "mods/chibi-sidebar/art/tab-night.png",
+            "fit": "cover"
+          },
+          "content": {
+            "mod": "chibi-tabs"
+          }
+        },
+        {
+          "id": "chibi-body",
+          "type": "row",
+          "gap": 0,
+          "resizable": false,
+          "children": [
+            {
+              "id": "chibi-main",
+              "type": "block",
+              "radius": 8,
+              "background": {
+                "image": "mods/chibi-sidebar/art/empty-night.png",
+                "fit": "cover"
+              },
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "gap": 8,
+                  "radius": 8,
+                  "background": {
+                    "image": "mods/chibi-sidebar/art/blur-night.png",
+                    "fit": "cover"
+                  },
+                  "border": {
+                    "width": 1,
+                    "color": "#ffffff42"
+                  },
+                  "focus": {
+                    "width": 1,
+                    "color": "#5fe3da"
+                  },
+                  "focus_lone": true,
+                  "veil": 0.15,
+                  "lone": true,
+                  "header": {
+                    "content": {
+                      "mod": "chibi-head"
+                    },
+                    "program_background": false,
+                    "height": 36
+                  }
+                }
+              }
+            },
+            {
+              "id": "chibi-probe",
+              "type": "block",
+              "size": {
+                "px": 0
+              },
+              "content": {
+                "mod": "chibi-tabs",
+                "props": {
+                  "probe": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

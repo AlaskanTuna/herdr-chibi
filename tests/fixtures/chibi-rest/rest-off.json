@@ -1,0 +1,40 @@
+{
+ "chibi_rest_fixture": true,
+ "always_active": true,
+ "agents": [
+  {
+   "address": "t1",
+   "tab": "TAB",
+   "status": "working",
+   "app": "claude-code",
+   "program": {
+    "key": "claude",
+    "name": "Claude Code"
+   },
+   "seq": 5,
+   "focused": true,
+   "sessions": []
+  },
+  {
+   "address": "t2",
+   "tab": "TAB",
+   "status": "blocked",
+   "app": "codex",
+   "program": {
+    "key": "codex",
+    "name": "Codex"
+   },
+   "seq": 4,
+   "focused": false,
+   "sessions": []
+  }
+ ],
+ "state": {
+  "stretch_min": 120,
+  "idle_sec": 3,
+  "switches": {
+   "reminder": false,
+   "windDown": false
+  }
+ }
+}

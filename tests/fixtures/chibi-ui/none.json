@@ -1,0 +1,48 @@
+{
+ "chibi_fixture": true,
+ "always_animate": false,
+ "spaces": [
+  {
+   "id": "s-Lakeview",
+   "name": "Lakeview",
+   "status": null,
+   "active": true
+  }
+ ],
+ "agents": [],
+ "workers": [],
+ "quota": {
+  "accounts": [
+   {
+    "name": "Claude",
+    "h5": 80,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Claude 2",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "Codex",
+    "h5": 100,
+    "week": 20,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex 2",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "AGY",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "chibi_stats_fixture": true,
+ "name": "Herdr Design",
+ "since_min": 400,
+ "data": {
+  "runs": null,
+  "new_tokens": null,
+  "cache_pct": null,
+  "paid_usd": null,
+  "paid_partial": null,
+  "rows": [
+   {
+    "who": "gpt",
+    "name": "gpt-6-luna",
+    "runs": 2,
+    "failed": 0,
+    "seconds": null,
+    "new_tokens": null,
+    "cached": null,
+    "cost": null
+   },
+   {
+    "who": "gemini",
+    "name": "gemini-4",
+    "runs": 1,
+    "failed": 0,
+    "seconds": null,
+    "new_tokens": null,
+    "cached": null,
+    "cost": null
+   },
+   {
+    "who": "kimi",
+    "name": "kimi-k3",
+    "runs": 3,
+    "failed": 1,
+    "seconds": null,
+    "new_tokens": null,
+    "cached": null,
+    "cost": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "chibi_fixture": true,
+ "always_animate": false,
+ "spaces": [
+  {
+   "id": "s-Lakeview",
+   "name": "Lakeview",
+   "status": "blocked",
+   "active": true
+  },
+  {
+   "id": "s-Fern",
+   "name": "Fern",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Beacon",
+   "name": "Beacon",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-woodland",
+   "name": "woodland",
+   "status": null,
+   "active": false
+  }
+ ],
+ "agents": [
+  {
+   "address": "a1",
+   "pane": "a1",
+   "space": "Lakeview",
+   "space_name": "Lakeview",
+   "tab": "Upload Retry",
+   "tab_name": "Upload Retry",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 5,
+   "focused": true,
+   "title": ""
+  }
+ ],
+ "workers": [],
+ "quota": {
+  "accounts": [
+   {
+    "name": "Claude",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "Claude 2",
+    "h5": 60,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex 2",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "AGY",
+    "h5": null,
+    "week": 60,
+    "h5_limit": false
+   }
+  ]
+ }
+}

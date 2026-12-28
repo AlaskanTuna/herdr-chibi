@@ -1,0 +1,75 @@
+{
+ "chibi_fixture": true,
+ "always_animate": false,
+ "spaces": [
+  {
+   "id": "s-A Very Long Project Name That Goes On And On Forever",
+   "name": "A Very Long Project Name That Goes On And On Forever",
+   "status": "working",
+   "active": true
+  },
+  {
+   "id": "s-Fern",
+   "name": "Fern",
+   "status": null,
+   "active": false
+  }
+ ],
+ "agents": [
+  {
+   "address": "a1",
+   "pane": "a1",
+   "space": "A Very Long Project Name",
+   "space_name": "A Very Long Project Name",
+   "tab": "An Equally Long Tab Name For The Upload Retry Work",
+   "tab_name": "An Equally Long Tab Name For The Upload Retry Work",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 125,
+   "focused": true,
+   "title": ""
+  }
+ ],
+ "workers": [
+  {
+   "harness": "meta",
+   "model": "muse-ember-1.1-preview-with-a-very-long-name",
+   "minutes": 2
+  }
+ ],
+ "quota": {
+  "accounts": [
+   {
+    "name": "Claude",
+    "h5": 80,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Claude 2",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "Codex",
+    "h5": 100,
+    "week": 20,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex 2",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "AGY",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   }
+  ]
+ }
+}

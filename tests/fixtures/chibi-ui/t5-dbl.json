@@ -1,0 +1,133 @@
+{
+ "chibi_fixture": true,
+ "always_animate": false,
+ "spaces": [
+  {
+   "id": "s-Lakeview",
+   "name": "Lakeview",
+   "status": "blocked",
+   "active": true
+  },
+  {
+   "id": "s-Fern",
+   "name": "Fern",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-Beacon",
+   "name": "Beacon",
+   "status": null,
+   "active": false
+  },
+  {
+   "id": "s-woodland",
+   "name": "woodland",
+   "status": null,
+   "active": false
+  }
+ ],
+ "agents": [
+  {
+   "address": "a1",
+   "pane": "a1",
+   "space": "Lakeview",
+   "space_name": "Lakeview",
+   "tab": "Upload Retry",
+   "tab_name": "Upload Retry",
+   "status": "working",
+   "app": "claude-code",
+   "name": "Claude Code",
+   "minutes": 12,
+   "focused": true,
+   "title": ""
+  },
+  {
+   "address": "a2",
+   "pane": "a2",
+   "space": "Lakeview",
+   "space_name": "Lakeview",
+   "tab": "Migration Review",
+   "tab_name": "Migration Review",
+   "status": "blocked",
+   "app": "codex",
+   "name": "Codex",
+   "minutes": 3,
+   "focused": false,
+   "title": ""
+  }
+ ],
+ "workers": [
+  {
+   "harness": "meta",
+   "model": "muse-ember-1.1",
+   "minutes": 2
+  },
+  {
+   "harness": "openrouter-fanout",
+   "model": "glm-5.3",
+   "minutes": 1
+  },
+  {
+   "harness": "modelscope",
+   "model": "deepseek-ai/DeepSeek-V4-Flash",
+   "minutes": 1
+  }
+ ],
+ "quota": {
+  "accounts": [
+   {
+    "name": "Claude",
+    "h5": 80,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "Claude 2",
+    "h5": null,
+    "week": null,
+    "h5_limit": null
+   },
+   {
+    "name": "Codex",
+    "h5": 100,
+    "week": 20,
+    "h5_limit": true
+   },
+   {
+    "name": "Codex 2",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   },
+   {
+    "name": "AGY",
+    "h5": 100,
+    "week": 100,
+    "h5_limit": true
+   }
+  ]
+ },
+ "heads": {
+  "2": [
+   {
+    "name": "Claude Code",
+    "task": "Upload Retry",
+    "status": "working",
+    "app": "claude-code",
+    "model": "claude-opus-5-5",
+    "context_pct": 52.3,
+    "tps": 103,
+    "workers": 3
+   },
+   {
+    "name": "Codex",
+    "task": "Migration Review",
+    "status": "blocked",
+    "app": "codex",
+    "model": "gpt-6.3-astra",
+    "context_pct": 31
+   }
+  ]
+ }
+}

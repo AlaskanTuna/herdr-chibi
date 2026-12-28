@@ -1,0 +1,13 @@
+{
+ "chibi_stats_fixture": true,
+ "name": "Herdr Design",
+ "since_min": 400,
+ "data": {
+  "runs": 0,
+  "new_tokens": null,
+  "cache_pct": null,
+  "paid_usd": null,
+  "paid_partial": false,
+  "rows": []
+ }
+}

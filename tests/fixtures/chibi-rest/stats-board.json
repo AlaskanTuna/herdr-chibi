@@ -1,0 +1,64 @@
+{
+ "chibi_stats_fixture": true,
+ "name": "Herdr Design",
+ "since_min": 400,
+ "data": {
+  "runs": 13,
+  "new_tokens": 1600000,
+  "cache_pct": 89,
+  "paid_usd": 0.17,
+  "paid_partial": false,
+  "rows": [
+   {
+    "who": "claude",
+    "name": "Claude Code",
+    "runs": null,
+    "failed": null,
+    "seconds": 9660,
+    "new_tokens": 212000,
+    "cached": 4700000,
+    "cost": "Plan"
+   },
+   {
+    "who": "muse",
+    "name": "muse-ember-1.1",
+    "runs": 7,
+    "failed": 0,
+    "seconds": 1200,
+    "new_tokens": 1200000,
+    "cached": 7500000,
+    "cost": 0.17
+   },
+   {
+    "who": "gpt",
+    "name": "gpt-6-luna",
+    "runs": 4,
+    "failed": 2,
+    "seconds": 300,
+    "new_tokens": 212000,
+    "cached": 764000,
+    "cost": "Plan"
+   },
+   {
+    "who": "gemini",
+    "name": "gemini-4",
+    "runs": 1,
+    "failed": 0,
+    "seconds": 300,
+    "new_tokens": null,
+    "cached": null,
+    "cost": "Plan"
+   },
+   {
+    "who": "deepseek",
+    "name": "deepseek-flash",
+    "runs": 1,
+    "failed": 0,
+    "seconds": 9,
+    "new_tokens": 12000,
+    "cached": 12000,
+    "cost": 0.002
+   }
+  ]
+ }
+}
