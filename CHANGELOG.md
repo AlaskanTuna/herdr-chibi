@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.0
+
+- `install.py` stops when you edited an installed file, names it and changes nothing. `--replace-edits` replaces the file and saves your version first.
+- The guides explain how to customize Chibi and keep updates working.
+
 ## v1.1.0
 
 - Chibi updates itself. It checks GitHub hourly and installs a new release while Herdr is closed. Turn this off with `herdr-chibi auto off`.

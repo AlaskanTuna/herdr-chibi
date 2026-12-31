@@ -28,7 +28,7 @@
 - [Meet the Chibi Cast](#meet-the-chibi-cast) · [Read the Poses](#read-the-poses)
 - [Get Started](#get-started) · [Ask Your Agent](#ask-your-agent)
 - [A Day in Herdr](#a-day-in-herdr) · [Choose Your Scene](#choose-your-scene)
-- [Update Chibi](#update-chibi) · [Remove Chibi](#remove-chibi)
+- [Make It Yours](#make-it-yours) · [Update Chibi](#update-chibi) · [Remove Chibi](#remove-chibi)
 - [How It Works](#how-it-works) · [Help and Contributions](#help-and-contributions) · [Credits and License](#credits-and-license)
 
 </details>
@@ -148,6 +148,12 @@ and how to turn automatic updates off.
 
 </details>
 
+## Make It Yours
+
+**Copy Before You Edit.** Copy a Chibi mod or layout under a new name, then edit the copy. Updates never touch your copies or mods from elsewhere. A copy does not get later Chibi improvements by itself.
+
+**Edited a Chibi File Directly?** Your edit is safe, but it stops every update until you move it into a copy. A new terminal names the file. See [Keep Your Edits](docs/setup.md#keep-your-edits).
+
 ## Update Chibi
 
 **Chibi Updates Itself.** It asks GitHub once an hour for a new release and installs it when you close Herdr. It never closes Herdr for you. A new terminal shows one line when an update is waiting, installed or stopped.
@@ -159,7 +165,7 @@ and how to turn automatic updates off.
 | `herdr-chibi auto off` | Turn automatic updates off. `auto on` turns them back on |
 | `herdr-chibi check` | Show the installed and latest versions |
 
-**Every Release Is Signed.** Chibi checks the signature, size and SHA-256 before it unpacks anything, then checks every installed file. If a new version fails three times, the previous one returns. If you edited a managed file, the update stops and keeps your edit. The hourly check downloads one small public file and sends nothing about you.
+**Every Release Is Signed.** Chibi checks the signature, size and SHA-256 before it unpacks anything, then checks every installed file. If a new version fails three times, the previous one returns. If you edited a Chibi file, the update stops and [keeps your edit](#make-it-yours). The hourly check downloads one small public file and sends nothing about you.
 
 **On v1.0.x?** Close Herdr and run `herdr-chibi update` one last time. It turns automatic updates on and tells you so. Installs from source stay manual. See [Switch From a Source Install](docs/setup.md#update-or-remove).
 

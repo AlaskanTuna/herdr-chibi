@@ -54,7 +54,17 @@ The installer leaves the terminal client's `~/.config/herdr/config.toml` and Cla
 
 - **Fonts**. Chibi uses Rounded Mplus 1c. Supply your own matching font files in a directory and pass `--fonts /path/to/fonts`. A later install without this option keeps the installed fonts.
 - **Launcher**. Add `--herdr-opens-app` to make bare `herdr` open a space for the current folder in an interactive Bash session with a display. With arguments or over headless SSH it calls terminal Herdr. `herdr-old` always calls the terminal binary if installed. Reinstall with `--no-herdr-opens-app` to remove the shortcut.
-- **Layout**. Use the app's layout settings for Scene, Follow Clock and Motion. Clone a layout or mod under a new name before editing it so a reinstall can leave your version alone.
+- **Layout**. Use the app's layout settings for Scene, Follow Clock and Motion. Copy a layout or mod under a new name before you edit it.
+
+### Keep Your Edits
+
+Updates and reinstalls leave your own mods, layouts and shell lines alone. An edit inside one of Chibi's own files stops them instead, and the message names the file. To continue:
+
+1. Copy the edited mod or layout under a new name.
+2. Close Herdr. Get the runtime tarball of the version you want, as described in [Manual or Offline Updates](#update-or-remove).
+3. Run its `python3 install.py --replace-edits` with your original app path and options.
+
+The installer puts Chibi's own version back and saves the edited file under `~/.local/share/herdr-chibi/backup/edited/`. It keeps only the latest edit of each file. Automatic updates then continue.
 
 ## Update or remove
 
@@ -70,7 +80,7 @@ The installer leaves the terminal client's `~/.config/herdr/config.toml` and Cla
 
 Your choice survives later updates. Machines without a systemd user session or without `ssh-keygen` update by hand. If your shell does not load the `herdr-chibi` function, use `python3 -I ~/.local/share/herdr-chibi/shell/chibi.py` with the same command.
 
-**When an Update Stops** — A new terminal names the reason. If a managed file has local edits, save your version elsewhere, repeat the installer for the installed release and update again. If a new version fails three times, the previous one returns and the failed one is skipped. Details are in `~/.local/share/herdr-chibi-update/update.log`.
+**When an Update Stops** — A new terminal names the reason. If a managed file has local edits, follow [Keep Your Edits](#keep-your-edits). If a new version fails three times, the previous one returns and the failed one is skipped. Details are in `~/.local/share/herdr-chibi-update/update.log`.
 
 **Switch From a Source Install** — From your clean public clone, close Herdr and run these commands once. They retain your app path, fonts and launcher choice. A source build has no stable version marker. Check whether you have newer development changes before switching.
 
@@ -82,6 +92,6 @@ python3 -I shell/chibi.py verify
 
 **Manual or Offline Updates** — From [Releases](https://github.com/AlaskanTuna/herdr-chibi/releases), download the small runtime tarball and `SHA256SUMS` into a new empty folder. Inspect the release and compare the checksum. To check the signature too, download `release.json` and `release.json.sig` and follow [Check a Signature](releases.md#check-a-signature). Extract into that folder and run `python3 install.py` with the original app path and options. Use `python3 install.py --verify` afterward. Keep the previous archive to reinstall if necessary. The release tarball has no enclosing directory.
 
-**Interrupted Install** — Use the same trusted release and repeat its manual installer with the original options. The installer records progress and keeps backups. If verification reports edited files, save your edits outside the managed folders first. You still need to trust the repository maintainer.
+**Interrupted Install** — Use the same trusted release and repeat its manual installer with the original options. The installer records progress and keeps backups. If it reports edited files, follow [Keep Your Edits](#keep-your-edits). You still need to trust the repository maintainer.
 
 **Removal** — Switch to another layout and close the window. Run `python3 install.py --uninstall` and start a fresh Bash session. Read any notices about edited files. This also stops and removes the update timers and staged files. An edited timer file stays, and the uninstaller names it. The base app, terminal client and separately installed helpers have their own lifecycles.
