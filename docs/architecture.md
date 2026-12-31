@@ -45,7 +45,30 @@ Chibi does not need access to an agent-ops policy repository. There is no GitOps
 
 [install.py](../install.py) records original files, hashes and installer-owned portions of shared files. It uses these records for repeat installations, interruption recovery, verification and removal. It keeps the files under the installing user's home.
 
-The [shell launcher](../shell/herdr_open.py) can open the current project as a space. [The update helper](../shell/herdr_update.py) supports separately staged bundles. Only stage code from a trusted source. A checksum confirms the bytes of a bundle and says nothing about who supplied them.
+The [shell launcher](../shell/herdr_open.py) can open the current project as a space.
+
+[The update engine](../shell/herdr_update.py) handles every update, by hand or by timer. [The command](../shell/chibi.py) is a thin layer over it.
+
+```mermaid
+flowchart LR
+  gh[Latest GitHub release] -->|hourly| sig{Signature valid?}
+  sig -->|no| stop[Stop and tell the user]
+  sig -->|yes| stage[Check size and hash, then stage]
+  stage --> closed{Herdr closed?}
+  closed -->|no or unknown| wait[Wait]
+  wait --> closed
+  closed -->|yes| edits{Managed files unchanged?}
+  edits -->|no| stop
+  edits -->|yes| install[Install, verify, self-test]
+  install -->|fails three times| back[Return to the previous version]
+  install -->|passes| done[New version]
+```
+
+The public key is a constant in the engine. An installed copy therefore decides which releases it accepts, whatever GitHub serves.
+
+## Collector health
+
+The collector answers with an empty result when it fails, so a bug never blanks the board. It also records each command's last answer and a count per error type in `~/.local/state/herdr-chibi/health/`. The records hold no paths, prompts, readings or messages, and nothing uploads them. The maintainer's publisher reads its own copy to decide whether a build is fit to release. `chibi_data.py selftest` runs every command on synthetic data, and an update that fails it does not stay installed.
 
 ## Privacy when reporting a bug
 

@@ -44,6 +44,9 @@ The manifest remembers the app directory for verification and removal. The relea
 | `~/.local/share/herdr-chibi/` | Collector, shell helpers, Claude overlay, install manifest and backups |
 | `~/.bashrc` | A marked section for Claude, Codex and optional desktop launching |
 | `~/.cache/herdr-chibi/` | Temporary local readings such as quota data |
+| `~/.local/share/herdr-chibi-update/` | Staged and previous versions, the update choice and a log |
+| `~/.local/state/herdr-chibi/` | Health records: command names, times and error types |
+| `~/.config/systemd/user/herdr-chibi-*` | Two update timers and their services |
 
 The installer leaves the terminal client's `~/.config/herdr/config.toml` and Claude's global settings alone. In an app terminal the Bash wrapper can pass `--no-daemon` to compatible Codex versions for session detection. An explicit Claude `--settings` takes precedence over the shell overlay. See [data access](architecture.md#what-the-collector-reads).
 
@@ -55,7 +58,19 @@ The installer leaves the terminal client's `~/.config/herdr/config.toml` and Cla
 
 ## Update or remove
 
-**Release Installs** — Start a fresh Bash terminal and run `herdr-chibi check`. Close Herdr, run `herdr-chibi update`, and reopen it. Use `herdr-chibi verify` for an offline file check. If your shell already defines that name or does not load Bash functions, use `python3 -I ~/.local/share/herdr-chibi/shell/chibi.py` with the same command.
+**Automatic Updates** — A release install checks GitHub every hour and installs a new signed release within about a minute of Herdr closing. Two systemd user timers do this: `herdr-chibi-check.timer` and `herdr-chibi-update.timer`. The second one does nothing unless an update is waiting. On WSL it asks Windows whether the app is open. If it cannot tell, it waits.
+
+| Task | Command |
+| --- | --- |
+| See whether updates are on | `herdr-chibi auto status` |
+| Turn them off or on | `herdr-chibi auto off` or `herdr-chibi auto on` |
+| Install without them | `python3 -I shell/chibi.py install --no-auto-update` |
+| Update now | Close Herdr and run `herdr-chibi update` |
+| Return to the previous version | Close Herdr and run `herdr-chibi rollback`. That version is then skipped |
+
+Your choice survives later updates. Machines without a systemd user session or without `ssh-keygen` update by hand. If your shell does not load the `herdr-chibi` function, use `python3 -I ~/.local/share/herdr-chibi/shell/chibi.py` with the same command.
+
+**When an Update Stops** — A new terminal names the reason. If a managed file has local edits, save your version elsewhere, repeat the installer for the installed release and update again. If a new version fails three times, the previous one returns and the failed one is skipped. Details are in `~/.local/share/herdr-chibi-update/update.log`.
 
 **Switch From a Source Install** — From your clean public clone, close Herdr and run these commands once. They retain your app path, fonts and launcher choice. A source build has no stable version marker. Check whether you have newer development changes before switching.
 
@@ -65,8 +80,8 @@ python3 -I shell/chibi.py update
 python3 -I shell/chibi.py verify
 ```
 
-**Manual or Offline Updates** — From [Releases](https://github.com/AlaskanTuna/herdr-chibi/releases), download the small runtime tarball and `SHA256SUMS` into a new empty folder. Inspect the release and compare the checksum. Extract into that folder and run `python3 install.py` with the original app path and options. Use `python3 install.py --verify` afterward. Keep the previous archive to reinstall if necessary. The release tarball has no enclosing directory.
+**Manual or Offline Updates** — From [Releases](https://github.com/AlaskanTuna/herdr-chibi/releases), download the small runtime tarball and `SHA256SUMS` into a new empty folder. Inspect the release and compare the checksum. To check the signature too, download `release.json` and `release.json.sig` and follow [Check a Signature](releases.md#check-a-signature). Extract into that folder and run `python3 install.py` with the original app path and options. Use `python3 install.py --verify` afterward. Keep the previous archive to reinstall if necessary. The release tarball has no enclosing directory.
 
-**Interrupted Install** — Use the same trusted release and repeat its manual installer with the original options. The installer records progress and keeps backups. If verification reports edited files, save your edits outside the managed folders first. A downloaded archive's digest checks integrity. You still need to trust the repository maintainer.
+**Interrupted Install** — Use the same trusted release and repeat its manual installer with the original options. The installer records progress and keeps backups. If verification reports edited files, save your edits outside the managed folders first. You still need to trust the repository maintainer.
 
-**Removal** — Switch to another layout and close the window. Run `python3 install.py --uninstall` and start a fresh Bash session. Read any notices about edited files. If someone separately enabled a Chibi staging timer on this machine, disable it before uninstalling. The base app, terminal client and separately installed helpers have their own lifecycles.
+**Removal** — Switch to another layout and close the window. Run `python3 install.py --uninstall` and start a fresh Bash session. Read any notices about edited files. This also stops and removes the update timers and staged files. An edited timer file stays, and the uninstaller names it. The base app, terminal client and separately installed helpers have their own lifecycles.

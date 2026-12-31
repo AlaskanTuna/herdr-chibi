@@ -1,15 +1,24 @@
 """shell/herdr_update.py: installs a staged design only while the app is closed, once, and only when its files are intact."""
-import hashlib, io, json, os, subprocess, sys, tarfile, time
+import fcntl, hashlib, io, json, os, subprocess, sys, tarfile, time
 from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 UPDATE = ROOT / "shell" / "herdr_update.py"
-FAKE_INSTALL = '''import os, sys, time
+FAKE_INSTALL = '''import os, sys, time, json, hashlib
+from pathlib import Path
 log = os.path.join(os.environ["HOME"], "calls")
 time.sleep(float(os.environ.get("SLOW", "0")))
 open(log, "a").write(" ".join(sys.argv[1:]) + "|")
-sys.exit(int(os.environ.get("FAIL", "0")))
+if os.environ.get("FAIL") or "--verify" in sys.argv:
+    sys.exit(int(os.environ.get("FAIL", "0")))
+share = Path.home() / ".local/share/herdr-chibi"
+marker = share / "shell/VERSION"
+marker.parent.mkdir(parents=True, exist_ok=True)
+marker.write_bytes(Path("shell/VERSION").read_bytes())
+(share / "manifest.json").write_text(json.dumps({"files": {str(marker): {"sha": hashlib.sha256(marker.read_bytes()).hexdigest()}}}))
+(share / "collector").mkdir(exist_ok=True)
+(share / "collector/chibi_data.py").write_text("import sys; assert sys.argv[1:] == ['selftest']; sys.exit(2)")
 '''
 
 
@@ -34,16 +43,16 @@ def go(home, *args, **env):
     return subprocess.run([sys.executable, str(UPDATE), *args], env=e, capture_output=True, text=True, timeout=60)
 
 
-def tar(home, body=FAKE_INSTALL, name="install.py"):
+def tar(home, body=FAKE_INSTALL, name="install.py", version="v1.0.0"):
     p = home / "d.tar"
     with tarfile.open(p, "w") as t:
-        for n, b in ((name, body), ("mods/a/main.js", "x")):
+        for n, b in ((name, body), ("mods/a/main.js", "x"), ("shell/VERSION", version), ("shell/herdr_update.py", "new engine --check")):
             i = tarfile.TarInfo(n); i.size = len(b); t.addfile(i, io.BytesIO(b.encode()))
     return p, hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def stage(home, version="v1", args=()):
-    p, sha = tar(home)
+def stage(home, version="v1.0.0", args=()):
+    p, sha = tar(home, version=version)
     r = go(home, "--stage", str(p), "--sha", sha, "--version", version, *args)
     assert r.returncode == 0, r.stderr
     return r
@@ -81,15 +90,16 @@ def test_the_windows_app_is_asked_for_and_unknown_means_wait(home):
     stage(home, args=("--install-args=--app-home /mnt/c/x --fonts /f",))
     go(home, "--auto")                                     # no tasklist.exe: cannot tell
     assert calls(home) == []
-    stub(home, "tasklist.exe", "echo 'herdr-app.exe 123 Console'\n"); go(home, "--auto")
+    stub(home, "tasklist.exe", "echo '\"herdr-app.exe\",\"123\"'\n"); go(home, "--auto")
     assert calls(home) == []
-    stub(home, "tasklist.exe", "echo 'INFO: No tasks are running'\n"); go(home, "--auto")
-    assert calls(home) == ["--app-home /mnt/c/x --fonts /f", "--verify"]
+    stub(home, "tasklist.exe", "echo '\"System\",\"4\"'\n"); go(home, "--auto")
+    assert calls(home) == []  # the drive is still unavailable
+    assert not (home / ".local/share/herdr-chibi-update/fails.json").exists()
 
 
 def test_install_args_are_remembered(home):
     stage(home, args=("--install-args=--herdr-opens-app",)); go(home, "--auto")
-    stage(home, "v2"); go(home, "--auto")
+    stage(home, "v2.0.0"); go(home, "--auto")
     assert calls(home) == ["--herdr-opens-app", "--verify"] * 2
 
 
@@ -102,13 +112,16 @@ def test_a_damaged_file_is_not_installed(home):
 
 def test_a_damaged_download_is_refused(home):
     p, _ = tar(home)
-    r = go(home, "--stage", str(p), "--sha", "0" * 64, "--version", "v1")
+    r = go(home, "--stage", str(p), "--sha", "0" * 64, "--version", "v1.0.0")
     assert r.returncode == 1 and not (home / ".local/share/herdr-chibi-update/ready.json").exists()
 
 
 def test_auto_gives_up_after_three_failures_but_a_person_can_still_try(home):
     stage(home)
-    for _ in range(5): go(home, "--auto", FAIL="1")
+    for _ in range(5):
+        go(home, "--auto", FAIL="1")
+        state = home / ".local/share/herdr-chibi-update/fails.json"
+        state.write_text(json.dumps(dict(json.loads(state.read_text()), at=0)))
     assert len(calls(home)) == 3
     assert go(home).returncode == 0 and len(calls(home)) == 5
     assert "failed" in (home / ".local/share/herdr-chibi-update/update.log").read_text()
@@ -133,9 +146,62 @@ def test_herdr_updates_before_it_opens_a_closed_app_and_not_an_open_one(home):
     assert "updating" in r.stderr
 
 
-def test_staging_puts_the_newest_script_where_the_timer_runs_it(home):
-    p = home / "d.tar"
-    with tarfile.open(p, "w") as t:
-        t.add(UPDATE, "shell/herdr_update.py")
-    assert go(home, "--stage", str(p), "--sha", hashlib.sha256(p.read_bytes()).hexdigest(), "--version", "v1").returncode == 0
-    assert (home / ".local/share/herdr-chibi-update/herdr_update.py").read_bytes() == UPDATE.read_bytes()
+def test_only_success_replaces_timer_engine(home):
+    base = home / ".local/share/herdr-chibi-update"
+    base.mkdir(parents=True)
+    engine = base / "herdr_update.py"
+    engine.write_text("old")
+    stage(home)
+    assert engine.read_text() == "old"
+    assert go(home, FAIL="1").returncode == 1
+    assert engine.read_text() == "old"
+    assert go(home).returncode == 0
+    assert engine.read_text() == "new engine --check"
+
+
+def test_legacy_rollback_keeps_check_engine(home):
+    stage(home)
+    base = home / ".local/share/herdr-chibi-update"
+    engine = base / "herdr_update.py"
+    engine.write_bytes(UPDATE.read_bytes())
+    src = base / "src-v1.0.0/shell/herdr_update.py"
+    src.write_text("legacy engine")
+    ready = base / "ready.json"
+    record = json.loads(ready.read_text())
+    record["rollback"] = True
+    record["files"]["shell/herdr_update.py"] = hashlib.sha256(src.read_bytes()).hexdigest()
+    ready.write_text(json.dumps(record))
+    assert go(home).returncode == 0
+    assert engine.read_bytes() == UPDATE.read_bytes()
+
+
+def test_pending_read_only_without_lock(home):
+    stage(home)
+    base = home / ".local/share/herdr-chibi-update"
+    (base / "pending").unlink()
+    (base / "notice").unlink()
+    with (base / "lock").open() as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        result = subprocess.run([sys.executable, UPDATE, "--pending"], env={"HOME": str(home)}, timeout=2)
+    assert result.returncode == 0
+    assert not (base / "pending").exists() and not (base / "notice").exists()
+
+
+@pytest.mark.parametrize("release", [False, True])
+def test_launcher_waits_for_install_lock(home, release):
+    base = home / ".local/share/herdr-chibi-update"
+    base.mkdir(parents=True)
+    stub(home, "herdr-app", 'case "$1" in "") touch "$HOME/open";; status) test -f "$HOME/open";; esac')
+    env = {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HERDR_OPEN_WAIT": "1"}
+    with (base / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with subprocess.Popen([sys.executable, UPDATE.with_name("herdr_open.py"), home],
+                              env=env, stderr=subprocess.PIPE, text=True) as proc:
+            line = proc.stderr.readline()
+            assert "installing" in line and not (home / "open").exists()
+            if release:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+            rest = proc.communicate(timeout=4)[1]
+            assert proc.returncode == (0 if release else 1)
+            assert (home / "open").exists() == release
+            assert not rest if release else "timed out" in rest

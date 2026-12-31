@@ -12,7 +12,9 @@ that has FOLDER (`herdr-app ls`, `herdr-app do space.select --id ID`) or makes o
 line on stderr and exit status 1. Standard library only. All arguments go to herdr-app as an argument list, never through a
 shell, so names with spaces and quotes work.
 """
+import fcntl
 import glob
+from pathlib import Path
 import json
 import os
 import shutil
@@ -28,11 +30,11 @@ def find_app():
     return shutil.which("herdr-app") or shutil.which("herdr-app.exe") or (found[0] if found else None)
 
 
-def wait_budget():
+def wait_budget(default=30):
     try:
-        return float(os.environ.get("HERDR_OPEN_WAIT", "30"))
+        return float(os.environ.get("HERDR_OPEN_WAIT", str(default)))
     except ValueError:
-        return 30.0
+        return float(default)
 
 
 def call(app, deadline, *args):
@@ -69,16 +71,57 @@ def spaces_of(app, deadline):
     return out if isinstance(out, list) else None
 
 
-def update_first():
-    """Install a waiting update of the design before the window opens. A failure never keeps the window closed."""
-    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "herdr_update.py")
+def update_first(guard):
+    """Return with the update lock held through startup, or time out safely."""
+    script = Path(__file__).with_name("herdr_update.py")
+    deadline = time.monotonic() + min(600, wait_budget(600))
+    announced = False
     try:
-        if subprocess.run([sys.executable, script, "--pending"], capture_output=True, timeout=10).returncode != 0:
-            return
-        print("herdr: updating the design first (a few seconds)", file=sys.stderr)
-        subprocess.run([sys.executable, script, "--auto"], capture_output=True, timeout=300)
-    except (OSError, subprocess.SubprocessError):
+        pending = subprocess.run([sys.executable, script, "--pending"], capture_output=True, timeout=10)
+        if pending.returncode == 0:
+            print("herdr: updating the design first (installing an update)", file=sys.stderr)
+            announced = True
+            # A timeout must not kill an installer in the middle of a write.
+            process = subprocess.Popen([sys.executable, script, "--auto"],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            process.wait(timeout=max(0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        return False
+    except OSError:
         pass
+    while True:
+        try:
+            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if not announced:
+                print("herdr: an update is installing, waiting to open Herdr", file=sys.stderr)
+                announced = True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.1)
+
+
+def launch(app, budget):
+    base = Path.home() / ".local/share/herdr-chibi-update"
+    try:
+        base.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with (base / "lock").open("a") as guard:
+            if not update_first(guard):
+                print("herdr: timed out waiting for the update. Herdr was not opened.", file=sys.stderr)
+                return False
+            deadline = time.time() + budget
+            subprocess.Popen([app], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            while not up(app, deadline):
+                if time.time() >= deadline:
+                    print(f"herdr: the app did not answer within {budget:g} s", file=sys.stderr)
+                    return False
+                time.sleep(0.3)
+    except OSError as exc:
+        print(f"herdr: could not start herdr-app: {exc}", file=sys.stderr)
+        return False
+    return True
 
 
 def main(argv):
@@ -89,21 +132,9 @@ def main(argv):
         return 1
     budget = wait_budget()
     deadline = time.time() + budget
-    launched = False
-    if not up(app, deadline):
-        update_first()
-        deadline = time.time() + budget  # an update has its own time
-        try:
-            subprocess.Popen([app], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        except OSError:
-            print("herdr: could not start herdr-app", file=sys.stderr)
-            return 1
-        launched = True
-        while not up(app, deadline):
-            if time.time() >= deadline:
-                print(f"herdr: the app did not answer within {budget:g} s", file=sys.stderr)
-                return 1
-            time.sleep(0.3)
+    launched = not up(app, deadline)
+    if launched and not launch(app, budget):
+        return 1
     if same_folder(folder, os.path.expanduser("~")):
         return 0
     deadline = time.time() + 5  # the space part has its own few seconds

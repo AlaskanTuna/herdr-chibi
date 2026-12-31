@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.0
+
+- Chibi updates itself. It checks GitHub hourly and installs a new release while Herdr is closed. Turn this off with `herdr-chibi auto off`.
+- Releases are signed. Chibi refuses an update without a valid signature.
+- `herdr-chibi rollback` returns to the previous version. A version that fails three times is undone and skipped.
+- Terminals show one line when an update is waiting, installed or stopped.
+- The update helper now detects an open Windows app on every WSL install.
+- The collector records its own errors locally and gains a self-test.
+
 ## v1.0.1
 
 - Record the public GitHub release URL after publishing a draft.

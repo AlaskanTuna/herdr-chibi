@@ -2143,9 +2143,9 @@ def fake_tasklist(tmp_path, output):
 
 
 def test_app_running_asks_tasklist(tmp_path, mod, monkeypatch):
-    monkeypatch.setenv("PATH", fake_tasklist(tmp_path, "herdr-app.exe                4242 Console                    1    210,000 K") + ":/usr/bin:/bin")
+    monkeypatch.setenv("PATH", fake_tasklist(tmp_path, '"herdr-app.exe","4242","Console","1","210,000 K"') + ":/usr/bin:/bin")
     assert mod.app_running() is True
-    monkeypatch.setenv("PATH", fake_tasklist(tmp_path, "INFO: No tasks are running which match the specified criteria.") + ":/usr/bin:/bin")
+    monkeypatch.setenv("PATH", fake_tasklist(tmp_path, '"System","4"') + ":/usr/bin:/bin")
     assert mod.app_running() is False
     monkeypatch.setenv("PATH", "/usr/bin:/bin")
     monkeypatch.setattr(mod, "TASKLIST_FALLBACK", str(tmp_path / "nothing.exe"))

@@ -79,6 +79,8 @@
    python3 -I shell/chibi.py install
    ```
 
+   This turns on [automatic updates](#update-chibi). `herdr-chibi auto off` turns them off.
+
 2. **Select Chibi** in Herdr with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>.
 3. **Check Your Setup** in a new Bash terminal with `herdr-chibi verify`.
 
@@ -93,7 +95,8 @@ Set up https://github.com/AlaskanTuna/herdr-chibi using its AGENTS.md.
 Check this machine for Herdr desktop, its core and an existing Chibi install.
 Identify the correct app folder, including Windows paths under WSL.
 Use the stable release. Preserve local edits, credentials and my launcher choice.
-Do not close a running session. Verify the files and tell me how to select Chibi.
+Do not close a running session. Verify the files. Tell me how to select Chibi
+and how to turn automatic updates off.
 ```
 
 [Agent Instructions](AGENTS.md) · [Machine-Readable Commands](docs/releases.md#agent-commands) · [What Changes on Disk](docs/setup.md#what-changes)
@@ -147,19 +150,22 @@ Do not close a running session. Verify the files and tell me how to select Chibi
 
 ## Update Chibi
 
-**Check for a Release** with `herdr-chibi check`. Close Herdr before installing an update.
+**Chibi Updates Itself.** It asks GitHub once an hour for a new release and installs it when you close Herdr. It never closes Herdr for you. A new terminal shows one line when an update is waiting, installed or stopped.
 
-```sh
-herdr-chibi update
-```
+| Command | What It Does |
+| --- | --- |
+| `herdr-chibi update` | Update now, with Herdr closed |
+| `herdr-chibi rollback` | Return to the previous version and skip this one |
+| `herdr-chibi auto off` | Turn automatic updates off. `auto on` turns them back on |
+| `herdr-chibi check` | Show the installed and latest versions |
 
-**Keep Your Settings.** The updater reuses the installed app directory, fonts and launcher preference. It checks the release archive against GitHub's SHA-256 digest and verifies the installed files. It stops if a managed file has local edits. Updates run on request.
+**Every Release Is Signed.** Chibi checks the signature, size and SHA-256 before it unpacks anything, then checks every installed file. If a new version fails three times, the previous one returns. If you edited a managed file, the update stops and keeps your edit. The hourly check downloads one small public file and sends nothing about you.
 
-**Already Installed From Source?** [Switch to Releases](docs/setup.md#update-or-remove) from your existing clone. To receive notifications, choose **Watch → Custom → Releases** on GitHub.
+**On v1.0.x?** Close Herdr and run `herdr-chibi update` one last time. It turns automatic updates on and tells you so. Installs from source stay manual. See [Switch From a Source Install](docs/setup.md#update-or-remove).
 
 ### Remove Chibi
 
-Select a different layout, close Herdr and run `python3 install.py --uninstall` from your clone. The installer restores backups where safe and reports later edits. See [Removal and Recovery](docs/setup.md#update-or-remove) if you have a staging timer.
+Select a different layout, close Herdr and run `python3 install.py --uninstall` from your clone. The installer restores backups where safe and reports later edits. It also removes the update timers. See [Removal and Recovery](docs/setup.md#update-or-remove).
 
 ## How It Works
 
@@ -170,7 +176,7 @@ Select a different layout, close Herdr and run `python3 install.py --uninstall` 
 | [Tab Stats](mods/chibi-stats) | Groups worker runs, tokens, cache and cost by tab. |
 | [Rest](mods/chibi-rest) and [Reminders](mods/chibi-reminder) | Track focus intervals and show optional break prompts. |
 
-**Local Data.** The [Python collector](collector/chibi_data.py) reads local process data and session records that can contain private text. The layout works without a GitHub login or a new provider key. Release checks contact GitHub. See [Architecture and Data Access](docs/architecture.md) for the full data flow.
+**Local Data.** The [Python collector](collector/chibi_data.py) reads local process data and session records that can contain private text. The layout works without a GitHub login or a new provider key. The hourly release check contacts GitHub. Turn it off with `herdr-chibi auto off`. Health records stay on your machine and hold only command names, times and error types. See [Architecture and Data Access](docs/architecture.md) for the full data flow.
 
 **Optional Integrations.** [agent-ops](https://github.com/AlaskanTuna/agent-ops) supplies worker history and quota through local fanout events and `fanout usage --json`. If you use [pico8](https://github.com/TolongLabs/pico8), Chibi can use a separate Claude overlay inside Herdr. Neither project is required for the layout.
 
