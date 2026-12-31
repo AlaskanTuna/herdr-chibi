@@ -12,7 +12,7 @@ bun test tests/ mods/
 claude plugin test ./claude/chibi-tps
 ```
 
-The interruption tests simulate failures at many disk writes and may take several minutes. Run them on a temporary filesystem with free space. The [setup guide](docs/setup.md#linux-desktop) includes an isolated installation and removal check.
+The interruption tests simulate failures at many disk writes and take several minutes on a disk. Set `TMPDIR` to a memory-backed folder such as `/dev/shm` to finish much sooner. CI runs the same three suites and a secret scan on every pull request. The [setup guide](docs/setup.md#linux-desktop) includes an isolated installation and removal check.
 
 Use the Herdr desktop CLI to validate each mod on a supported graphical system.
 
@@ -38,4 +38,4 @@ Keep personal font files, local account settings, real sessions and raw logs out
 
 ## Releases
 
-Use [Conventional Commits and the Local Publisher](docs/releases.md#version-rules). Target the public source tree. Work on a branch until the change is ready for publication. [Cover and Cast Artwork](docs/art/README.md) describes screenshot fixtures and how to regenerate the README graphics.
+Open a pull request against `main`. A merge starts the [release flow](docs/releases.md#release-flow), and [Conventional Commits](docs/releases.md#version-rules) choose the version. If a change needs a newer Herdr, write that version to `shell/HERDR_MIN`, for example `0.1.22`. [Cover and Cast Artwork](docs/art/README.md) describes screenshot fixtures and how to regenerate the README graphics.

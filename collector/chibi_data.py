@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Chibi board data. Prints one JSON value per command and always exits 0.
+"""Chibi board data. Board commands print one JSON value and always exit 0.
 
 Commands
+  selftest                       Check all board commands offline. Exit 1 on failure.
   quota                          Hearts left per account (0-5 each for 5h and week).
   pane --session ID --agent NAME [--terminals T:MS] [--no-session-runs]
                                  Model, context percent, tps and running workers. The workers are counted by the same
@@ -29,6 +30,7 @@ Unknown values are null, never 0. The collector reads local files and runs
 `fanout usage`; it makes no network calls of its own. Standard library only.
 """
 import argparse
+import fcntl
 import itertools
 import json
 import os
@@ -1139,6 +1141,48 @@ def procfiles(fg=None, root=None, dirs=(), rollout=False, walk=True, proc="/proc
 
 # ---------------------------------------------------------------------- main
 
+def record(cmd: str, error: str | None, now: float | None = None) -> None:
+    if "CHIBI_FIXTURE" in os.environ:
+        return
+    try:
+        directory = home() / ".local/state/herdr-chibi/health"
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # The JSON inode changes on replace. Lock the directory so concurrent
+        # panes cannot overwrite each other's error counts.
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            update_health(directory / f"{cmd}.json", error, time.time() if now is None else float(now))
+        finally:
+            os.close(fd)
+    except Exception:
+        pass  # Health storage must never interrupt a board answer.
+
+
+def update_health(path, error, now):
+    try:
+        version = (Path(__file__).resolve().parent.parent / "shell/VERSION").read_text().strip() or None
+    except (OSError, UnicodeError):
+        version = None
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        state = None
+    if (not isinstance(state, dict) or state.get("version") != version or not isinstance(state.get("errors"), dict)
+            or not {"ok_at", "error_at"} <= state.keys()):
+        state = {"version": version, "ok_at": None, "error_at": None, "errors": {}}
+    if error is None:
+        last = state["ok_at"]
+        if last is not None and 0 <= now - last < 60 and (state["error_at"] is None or now >= state["error_at"]):
+            return
+        state["ok_at"] = now
+    else:
+        state["error_at"] = now
+        counts = state["errors"]
+        counts[error] = counts.get(error, 0) + 1
+    write_private(path, json.dumps(state))
+
+
 def empty_result(cmd):
     return {
         "quota": {"accounts": [{"name": n, "h5": None, "week": None, "h5_limit": None}
@@ -1157,6 +1201,7 @@ def empty_result(cmd):
 def build_parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("selftest")
     sub.add_parser("quota")
     p = sub.add_parser("workers")
     p.add_argument("--terminals", default=None, help="comma-separated ADDRESS:CREATED_MS; only runs of these terminals (and of --sessions)")
@@ -1201,7 +1246,7 @@ def run_command(argv):
         return None
 
 
-def compute(args):
+def compute(args, *, strict=False):
     try:
         if args.cmd == "quota":
             out = quota()
@@ -1240,16 +1285,51 @@ def compute(args):
         else:
             out = cast(json.loads(args.agents))
     except Exception as e:  # a collector must never break the board
+        if strict:
+            raise
+        record(args.cmd, type(e).__name__)
         tb = e.__traceback__
         while tb.tb_next:
             tb = tb.tb_next
         print(f"chibi_data: {type(e).__name__} at line {tb.tb_lineno}", file=sys.stderr)  # no data values
         out = empty_result(args.cmd)
+    else:
+        if not strict:
+            record(args.cmd, None)
     return out
+
+
+def selftest():
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+
+    cmd = "selftest"
+    try:
+        parser = build_parser()
+        with TemporaryDirectory() as root, patch.dict(os.environ, HOME=root, PATH=root):
+            project = Path(root) / ".claude/projects/sample"
+            project.mkdir(parents=True)
+            (project / "sample.jsonl").write_text('{"timestamp":"2026-01-01T00:00:00Z"}\n')
+            cases = [
+                ["quota"], ["workers"], ["pane", "--session", "sample"],
+                ["tab", "--sessions", "sample"], ["sessions"], ["first", "--sessions", "sample"],
+                ["cast", "--agents", '[{"harness":"claude","status":"idle","kind":"agent"}]'],
+                ["procfiles", "--proc", root, "--fg", "42"],
+            ]
+            for argv in cases:
+                cmd = argv[0]
+                json.dumps(compute(parser.parse_args(argv), strict=True))
+    except (Exception, SystemExit) as e:
+        print(json.dumps({"ok": False, "command": cmd, "error": type(e).__name__}))
+        return 1
+    print(json.dumps({"ok": True, "commands": len(cases)}))
+    return 0
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.cmd == "selftest":
+        return selftest()
     print(json.dumps(compute(args), separators=(",", ":")))
     return 0
 

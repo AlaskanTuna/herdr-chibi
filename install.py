@@ -33,10 +33,12 @@ app loads fonts from at start. They go in the manifest like every other file (ba
 """
 import argparse
 import copy
+import csv
 import errno
 import hashlib
 import json
 import os
+import pwd
 import re
 import shutil
 import stat
@@ -60,6 +62,8 @@ JSCONFIG_OPTIONS = {"target": "ES2022", "module": "ES2022", "moduleResolution": 
 # Files our own mods and collector write while they run, under the share folder and the cache folder.
 RUNTIME_SHARE = ("rest-lock.json", "rest-lock-test.json")
 RUNTIME_CACHE = ("quota.json",)
+UPDATE_FILES = ("auto.json", "ready.json", "previous.json", "skip.json", "installed.json", "fails.json",
+                "machine.json", "lock", "notice", "notice.shown", "pending", "herdr_update.py", "update.log", ".script")
 
 # Shell block. `claude` adds --settings <overlay> only in a herdr desktop-app
 # terminal: the mark is set, and neither tmux nor the terminal herdr is around
@@ -184,6 +188,11 @@ __hc_codex_define codex2
 unset -f __hc_codex_define __hc_codex_alias
 if [ -f "$HOME/.local/share/herdr-chibi/shell/chibi.py" ] && ! type herdr-chibi >/dev/null 2>&1; then
   function herdr-chibi { command python3 -I "$HOME/.local/share/herdr-chibi/shell/chibi.py" "$@"; }
+fi
+if [[ $- == *i* && -t 1 && -f "$HOME/.local/share/herdr-chibi-update/notice" ]]; then
+  __hc_notice="$HOME/.local/share/herdr-chibi-update/notice"
+  command cat -- "$__hc_notice" && command mv -fT -- "$__hc_notice" "$__hc_notice.shown"
+  unset __hc_notice
 fi
 @END@
 """.replace("@BEGIN@", BEGIN).replace("@END@", END).replace("@APP_MARK@", APP_MARK)
@@ -449,27 +458,33 @@ def rmtree_force(path: Path):
 RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$", re.I)
 
 
-def looks_like_drvfs(path, mountinfo="/proc/self/mountinfo") -> bool:
-    """A folder on a Windows drive seen from WSL: /mnt/<letter>/..., or a drvfs mount (or a 9p mount made for drvfs) in the table."""
-    s = str(path)
-    if re.match(r"^/mnt/[A-Za-z](/|$)", s):
-        return True
+def drvfs_root(path, mountinfo="/proc/self/mountinfo"):
+    resolved = Path(path).resolve()
+    match = re.match(r"^(/mnt/[A-Za-z])(/|$)", str(resolved))
+    if match:
+        return Path(match[1])
+    best = None
+    windows = False
     try:
-        s = os.path.realpath(s)
-        best = (-1, False)
-        with open(mountinfo) as f:
-            for line in f:
-                parts = line.split(" - ")
-                left = parts[0].split()
-                right = parts[1].split() if len(parts) > 1 else []
-                point = left[4].replace("\\040", " ") if len(left) > 4 else ""
-                if not point or not (s == point or s.startswith(point.rstrip("/") + "/")) or len(point) <= best[0]:
+        with open(mountinfo) as table:
+            for line in table:
+                left, _, right = line.partition(" - ")
+                fields = left.split()
+                if len(fields) < 5 or not right.split():
                     continue
-                fstype = right[0] if right else ""
-                best = (len(point), fstype == "drvfs" or (fstype == "9p" and "drvfs" in line.lower()))
-        return best[1]
-    except (OSError, IndexError):
-        return False
+                point = Path(fields[4].replace("\\040", " "))
+                if not resolved.is_relative_to(point) or (best and len(point.parts) <= len(best.parts)):
+                    continue
+                best = point
+                fs = right.split()[0]
+                windows = fs == "drvfs" or (fs == "9p" and "drvfs" in line.lower())
+    except OSError:
+        return None
+    return best if windows else None
+
+
+def looks_like_drvfs(path, mountinfo="/proc/self/mountinfo") -> bool:
+    return drvfs_root(path, mountinfo) is not None
 
 
 def drive_unmounted(path):
@@ -493,16 +508,25 @@ def windows_style(text):
 TASKLIST_FALLBACK = "/mnt/c/Windows/System32/tasklist.exe"
 
 
-def app_running():
-    """True/False: is the Windows app (herdr-app.exe) running? Asked through WSL interop. None when it cannot be told."""
-    exe = shutil.which("tasklist.exe") or (TASKLIST_FALLBACK if os.path.exists(TASKLIST_FALLBACK) else None)
+def app_running(drive=None):
+    """Only a recognizable process list can establish that Herdr is closed."""
+    local = drive / "Windows/System32/tasklist.exe" if drive else None
+    exe = os.environ.get("HERDR_TASKLIST") or shutil.which("tasklist.exe")
     if not exe:
-        return None
+        exe = local if local and local.is_file() else TASKLIST_FALLBACK
     try:
-        r = subprocess.run([exe, "/FI", "IMAGENAME eq herdr-app.exe", "/NH"], capture_output=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
+        result = subprocess.run([exe, "/FO", "CSV", "/NH"], capture_output=True, timeout=20)
+        if result.returncode:
+            return None
+        rows = csv.reader(result.stdout.decode(errors="replace").splitlines(), strict=True)
+        images = {row[0].lower() for row in rows if len(row) >= 2}
+    except (OSError, subprocess.SubprocessError, csv.Error):
         return None
-    return "herdr-app.exe" in r.stdout.decode("utf-8", "replace").lower()
+    if "herdr-app.exe" in images:
+        return True
+    if images.intersection({"system", "svchost.exe", "explorer.exe", "csrss.exe"}):
+        return False
+    return None
 
 
 def windows_name_problems(items):
@@ -675,6 +699,7 @@ class Installer:
         self.home = home
         self.app = Path(app) if app else home / ".config/herdr-app"
         self.share = home / ".local/share/herdr-chibi"
+        self.update_base = home / ".local/share/herdr-chibi-update"
         self.backup = self.share / "backup"
         self.manifest_path = self.share / "manifest.json"
         self.overlay = self.share / "claude/herdr-settings.json"
@@ -690,19 +715,23 @@ class Installer:
                 sys.exit(f"error: installed for app home {self.m['app']}, not {self.app}; run --uninstall first")
             self.app = Path(self.m["app"])
         self.programs_path = self.app / "programs.json"
-        message = drive_unmounted(self.app)
+        message = drive_unmounted(self.app.resolve())
         if message:
             sys.exit("error: " + message + " Nothing was changed.")
 
     def guard_app(self):
         """The Windows app holds files of its folder open (and reads mods as they change): not while it runs, unless --force."""
-        if self.force or not looks_like_drvfs(self.app):
+        updating = "CHIBI_UPDATING" in os.environ
+        if (self.force and not updating) or not looks_like_drvfs(self.app):
             return
-        running = app_running()
+        drive = drvfs_root(self.app)
+        running = app_running(drive) if drive else app_running()
         if running:
             sys.exit(f"error: the Windows app (herdr-app.exe) is running and holds files in {self.app}. Close it (also in the tray), then run the same "
                      f"command again. Nothing was changed. --force goes on anyway.")
         if running is None:
+            if updating:
+                sys.exit("error: Cannot tell whether Herdr is closed. Nothing was changed.")
             print("note: could not tell whether the app is running (tasklist.exe was not found); close it before installing")
 
     # ---- manifest -------------------------------------------------------
@@ -1115,13 +1144,64 @@ class Installer:
         return 0
 
     # ---- uninstall -------------------------------------------------------
-    def uninstall(self):
+    def update_choice(self, choice):
+        try:
+            state = json.loads((self.update_base / "auto.json").read_text())
+            previous = state.get("on") if isinstance(state, dict) else None
+            if not isinstance(previous, bool):
+                raise ValueError("invalid auto.json")
+        except FileNotFoundError:
+            previous = None
+        except (OSError, ValueError):
+            if choice is None:
+                raise
+            previous = None
+        enable = previous is not False if choice is None else choice
+        return enable, enable and not previous
+
+    def configure_updates(self, choice=None, remove=False):
+        try:
+            if self.home != Path(pwd.getpwuid(os.getuid()).pw_dir):
+                return
+            if remove:
+                flags, announce = ["--disable", "--remove"], False
+            else:
+                if choice is None and not (SRC / "shell/VERSION").is_file():
+                    return  # a build from source has no version to compare, so it is updated by hand
+                enable, announce = self.update_choice(choice)
+                flags = ["--enable" if enable else "--disable"]
+            engine = self.share / "shell/herdr_update.py"
+            result = subprocess.run([sys.executable, "-I", str(engine), *flags], capture_output=True, text=True)
+            if result.returncode:
+                detail = result.stderr.strip() or result.stdout.strip()
+                print(f"note: could not configure automatic updates. Use manual updates. {detail}")
+            elif announce:
+                print("Automatic updates are on. Herdr Chibi checks GitHub hourly and installs new versions while Herdr is closed.")
+                print("Turn them off with: herdr-chibi auto off")
+        except (KeyError, OSError, ValueError) as e:
+            print(f"note: could not configure automatic updates. Use manual updates. {e}")
+
+    def clean_update_files(self):
+        base = self.update_base
+        if base.is_symlink() or not base.is_dir():
+            return
+        for path in base.iterdir():
+            if path.name in UPDATE_FILES and path.is_file():
+                fs_unlink(path)
+            elif re.fullmatch(r"src-v[0-9]+[.][0-9]+[.][0-9]+", path.name) and not path.is_symlink() and path.is_dir():
+                rmtree_force(path)
+        self.remove_dirs([base])
+
+    def uninstall(self, manage_updates=False):
         if not self.manifest_path.exists():
             print("nothing to uninstall")
             return
         self.guard_app()
         self.recover()
         kept = []
+        if manage_updates:
+            self.configure_updates(remove=True)
+        self.clean_update_files()
         self.undo_bashrc(kept)
         self.undo_programs(kept)
         for key, rec in self.m["files"].items():
@@ -1183,11 +1263,18 @@ class Installer:
                     kept.append(f"{f} (not as the app wrote it)")
 
     def clean_runtime_files(self):
-        """Files our own mods and collector wrote while running: the lock file, the quota cache and its temp files."""
+        """Remove our lock, health records, quota cache and temporary files."""
         for name in RUNTIME_SHARE:
             f = self.share / name
             if f.is_file():
                 fs_unlink(f)
+        health = self.home / ".local/state/herdr-chibi/health"
+        if health.is_dir() and not health.is_symlink() and not health.parent.is_symlink():
+            owned = re.compile(r"(quota|workers|pane|tab|sessions|first|cast|procfiles)\.json(?:\.\d+\.tmp)?")
+            for path in sorted(health.iterdir()):
+                if owned.fullmatch(path.name) and path.is_file():
+                    fs_unlink(path)
+        self.remove_dirs([health, health.parent])
         cache = self.home / ".cache/herdr-chibi"
         if not cache.is_dir():
             return
@@ -1330,6 +1417,8 @@ class Installer:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Install or remove herdr-chibi.")
     ap.add_argument("--home", help="use this as the home directory (for tests); HERDR_APP_HOME is then ignored")
+    ap.add_argument("--auto-update", action=argparse.BooleanOptionalAction, default=None,
+                    help="check hourly and install updates while Herdr is closed (default: on, remembered)")
     ap.add_argument("--uninstall", action="store_true", help="restore what was there before")
     ap.add_argument("--verify", action="store_true", help="compare every installed file with its recorded checksum (changes nothing)")
     ap.add_argument("--fonts", metavar="DIR", help="copy the font files in DIR that the layouts name into <app home>/fonts")
@@ -1350,7 +1439,12 @@ def main(argv=None):
         inst = Installer(home, app=app, uninstalling=args.uninstall or args.verify, force=args.force)
         if args.verify:
             sys.exit(inst.verify())
-        inst.uninstall() if args.uninstall else inst.install(fonts=args.fonts, herdr_opens_app=args.herdr_opens_app)
+        if args.uninstall:
+            inst.uninstall(manage_updates=args.home is None)
+        else:
+            inst.install(fonts=args.fonts, herdr_opens_app=args.herdr_opens_app)
+            if args.home is None:
+                inst.configure_updates(args.auto_update)
     except CopyError as e:
         sys.exit(f"error: {e}")
     except OSError as e:

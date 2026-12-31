@@ -18,6 +18,15 @@ Check whether `command -v fanout` finds the intended helper. A missing account, 
 
 Check whether the agent started in an app terminal and whether that terminal can access its own local session records. Some clients and remote sessions expose fewer fields. Claude's optional speed counter starts collecting after it loads. Old turns may have no timing information.
 
+## An update does not arrive
+
+1. Run `herdr-chibi check`. It shows the installed and latest versions, or the reason it cannot tell.
+2. Run `herdr-chibi auto status`. Updates can be off, and installs from source stay manual.
+3. Close every Herdr window, also in the Windows tray. An update waits until it can tell that the app is closed.
+4. Read the last lines of `~/.local/share/herdr-chibi-update/update.log`, and `systemctl --user status herdr-chibi-check.timer`.
+
+A version you rolled back from is skipped. `herdr-chibi update` installs it anyway.
+
 ## An installation stopped
 
 Close the app, verify the drive is mounted and repeat the original command with the same options. The installer can resume from its manifest. If the target changed, use the existing manifest to uninstall from the original location first. Keep backups until you have checked your changes. Review any differences reported by `--verify` before replacing a file you edited.
