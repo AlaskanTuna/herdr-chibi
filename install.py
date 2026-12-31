@@ -571,6 +571,12 @@ def not_shipped(rel: Path) -> bool:
             or name == "jsconfig.json" or name.startswith("."))
 
 
+def tree_files(src: Path, dest: Path):
+    """(source, target) for every file that src ships into dest."""
+    return [(f, dest / f.relative_to(src)) for f in sorted(src.rglob("*"))
+            if f.is_file() and not not_shipped(f.relative_to(src))] if src.is_dir() else []
+
+
 def app_generated(path: Path) -> bool:
     """True for a gpui-kit.d.ts or jsconfig.json that looks as the app wrote it and was not changed since.
     A file with anything else in it may be somebody's own: it is never taken for generated."""
@@ -905,7 +911,7 @@ class Installer:
                         pass
 
     # ---- install ---------------------------------------------------------
-    def install(self, fonts=None, herdr_opens_app=None):
+    def install(self, fonts=None, herdr_opens_app=None, replace_edits=False):
         self.guard_app()
         if herdr_opens_app is not None:
             self.m["herdr_opens_app"] = bool(herdr_opens_app)  # remembered; a later run without the flag keeps it
@@ -943,15 +949,26 @@ class Installer:
                          "\nNothing was changed.")
         if self.m.get("stopped"):
             print(f"resuming after a stop at {self.m['stopped'].get('path')}")
+        trees = (("layouts", self.app / "layouts"), ("mods", self.app / "mods"), ("collector", self.share / "collector"),
+                 ("claude", self.share / "claude"), ("shell", self.share / "shell"))
+        # The updater looks for edits itself, and must be able to repair what a failed install left.
+        if not replace_edits and "CHIBI_UPDATING" not in os.environ:
+            pairs = [p for folder, dest in trees for p in tree_files(SRC / folder, dest)]
+            pairs += [(f, self.app / "fonts" / f.name) for f in chosen]
+            edited = [str(target) for f, target in pairs if self.is_edited(target, read_stable(f))]
+            if edited:
+                more = f"\n  and {len(edited) - 10} more" if len(edited) > 10 else ""
+                sys.exit("error: these installed files have your edits:\n  " + "\n  ".join(edited[:10]) + more +
+                         "\nNothing was changed. To keep your version, copy its mod or layout under a new name. "
+                         f"Then run again with --replace-edits. That also saves the edited files in {self.backup / 'edited'}.")
         self.m["app"] = str(self.app)
         seen = set()
         if fonts is None:  # fonts copied by an earlier run stay
             seen.update(k for k, r in self.m["files"].items() if r.get("font"))
         try:
-            for folder, dest in (("layouts", self.app / "layouts"), ("mods", self.app / "mods"),
-                                 ("collector", self.share / "collector"), ("claude", self.share / "claude"),
-                                 ("shell", self.share / "shell")):
-                self.copy_tree(SRC / folder, dest, seen)
+            for folder, dest in trees:
+                for f, target in tree_files(SRC / folder, dest):
+                    self.copy_file(f, target, seen)
             for f in chosen:
                 self.copy_file(f, self.app / "fonts" / f.name, seen)
                 self.m["files"][str(self.app / "fonts" / f.name)]["font"] = True
@@ -977,13 +994,17 @@ class Installer:
         for n in sorted(NOTES):
             print(f"note: {n}")
 
-    def copy_tree(self, src: Path, dest: Path, seen):
-        if not src.is_dir():
-            return
-        for f in sorted(src.rglob("*")):
-            if not f.is_file() or not_shipped(f.relative_to(src)):
-                continue
-            self.copy_file(f, dest / f.relative_to(src), seen)
+    def is_edited(self, target: Path, data: bytes):
+        """True when the person changed our copy. `data` is what would replace it."""
+        key = str(target)
+        rec = self.m["files"].get(key)
+        if rec is None or not target.exists() or (self.m.get("stopped") or {}).get("path") == key:
+            return False
+        ok = {rec.get("sha"), sha(data), *rec.get("prev", [])}  # prev: what we installed before; an upgrade killed after the record
+        orig = self.backup_bytes(rec.get("original"))
+        if orig is not None:
+            ok.add(sha(orig))
+        return sha(target.read_bytes()) not in ok
 
     def copy_file(self, f: Path, target: Path, seen):
         data = read_stable(f)
@@ -995,13 +1016,8 @@ class Installer:
             rec = {"original": None, "mode": None}
             if cur is not None:
                 rec["original"], rec["mode"] = self.put_backup(target)
-        elif cur is not None:
-            ok = {rec.get("sha"), sha(data), *rec.get("prev", [])}  # prev: what we installed before; an upgrade killed after the record
-            orig = self.backup_bytes(rec.get("original"))
-            if orig is not None:
-                ok.add(sha(orig))
-            if sha(cur) not in ok and (self.m.get("stopped") or {}).get("path") != key:
-                self.put_backup(target, kind="edited")  # the user changed our copy: keep their version
+        elif self.is_edited(target, data):
+            self.put_backup(target, kind="edited")
         if rec.get("sha") and rec["sha"] != sha(data):
             rec["prev"] = [rec["sha"], *[s for s in rec.get("prev", []) if s != rec["sha"]]][:4]
         rec["sha"] = sha(data)
@@ -1425,6 +1441,8 @@ def main(argv=None):
     ap.add_argument("--herdr-opens-app", action=argparse.BooleanOptionalAction, default=None,
                     help="`herdr` with no arguments opens the desktop app (and a space for the folder); `herdr-old` is the terminal herdr. "
                          "Off by default, remembered; --no-herdr-opens-app turns it off again")
+    ap.add_argument("--replace-edits", action="store_true",
+                    help="replace installed files that you edited. Your version is saved under backup/edited first")
     ap.add_argument("--force", action="store_true", help="install or uninstall even while the Windows app seems to be running")
     ap.add_argument("--app-home", help="the app's folder (default: HERDR_APP_HOME, else ~/.config/herdr-app); on WSL a /mnt/c/... path")
     args = ap.parse_args(argv)
@@ -1442,7 +1460,7 @@ def main(argv=None):
         if args.uninstall:
             inst.uninstall(manage_updates=args.home is None)
         else:
-            inst.install(fonts=args.fonts, herdr_opens_app=args.herdr_opens_app)
+            inst.install(fonts=args.fonts, herdr_opens_app=args.herdr_opens_app, replace_edits=args.replace_edits)
             if args.home is None:
                 inst.configure_updates(args.auto_update)
     except CopyError as e:

@@ -354,15 +354,58 @@ def test_reinstall_picks_up_new_source_files(src, home):
     assert snapshot(home) == before
 
 
-def test_reinstall_over_a_user_edit_saves_the_edit(src, home):
+def test_reinstall_stops_at_a_user_edit_and_changes_nothing(src, home):
     install(src, home)
     f = home / ".config/herdr-app/mods/chibi-cast/main.js"
     f.write_text("// my own tweak\n")
     (src / "mods/chibi-cast/main.js").write_text("// cast v2\n")
+    (src / "layouts/chibi.json").write_text('{"title": "Chibi v2"}\n')
+    before = snapshot(home)
+    r = run(src, home)
+    assert r.returncode != 0
+    assert str(f) in r.stderr and "--replace-edits" in r.stderr and "Nothing was changed" in r.stderr
+    assert snapshot(home) == before
+
+
+def test_replace_edits_installs_and_saves_the_edit(src, home):
     install(src, home)
+    f = home / ".config/herdr-app/mods/chibi-cast/main.js"
+    f.write_text("// my own tweak\n")
+    (src / "mods/chibi-cast/main.js").write_text("// cast v2\n")
+    r = run(src, home, "--replace-edits")
+    assert r.returncode == 0, r.stderr
     assert f.read_text() == "// cast v2\n"
-    saved = [p.read_text() for p in (home / SHARE / "backup").rglob("*") if p.is_file()]
-    assert "// my own tweak\n" in saved
+    saved = [p.read_text() for p in (home / SHARE / "backup/edited").rglob("*") if p.is_file()]
+    assert saved == ["// my own tweak\n"]
+    install(src, home)  # nothing is edited any more
+
+
+def test_reinstall_repairs_a_missing_file_and_leaves_own_mods(src, home):
+    install(src, home)
+    f = home / ".config/herdr-app/mods/chibi-cast/main.js"
+    f.unlink()
+    mine = home / ".config/herdr-app/mods/my-cast/main.js"
+    mine.parent.mkdir()
+    mine.write_text("// mine\n")
+    install(src, home)
+    assert f.read_text() == "// cast\n" and mine.read_text() == "// mine\n"
+
+
+def test_an_edit_that_equals_the_new_version_is_no_obstacle(src, home):
+    install(src, home)
+    f = home / ".config/herdr-app/mods/chibi-cast/main.js"
+    for file in (f, src / "mods/chibi-cast/main.js"):
+        file.write_text("// cast v2\n")
+    install(src, home)
+
+
+def test_the_updater_is_not_stopped_by_a_damaged_file(src, home):
+    """It has checked for edits itself, and a retry after a failed install must repair what that install left."""
+    install(src, home)
+    f = home / ".config/herdr-app/mods/chibi-cast/main.js"
+    f.write_text("// half")
+    install(src, home, env={"CHIBI_UPDATING": "1"})
+    assert f.read_text() == "// cast\n"
 
 
 def test_uninstall_keeps_an_edited_installed_file(src, home):
@@ -735,7 +778,7 @@ def test_uninstall_keeps_the_edited_folder_and_prints_its_path(src, home):
     f = home / ".config/herdr-app/mods/chibi-cast/main.js"
     f.write_text("// my own tweak\n")
     (src / "mods/chibi-cast/main.js").write_text("// cast v2\n")
-    install(src, home)
+    assert run(src, home, "--replace-edits").returncode == 0
     r = uninstall(src, home)
     kept = home / SHARE / "backup/edited"
     assert str(kept) in r.stdout
