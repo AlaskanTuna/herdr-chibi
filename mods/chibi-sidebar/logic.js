@@ -120,7 +120,8 @@ const legacyAgents = new Map([
 const defaults = Array.from(legacyAgents, ([name, agent]) => ({ name, agent, h5: null, week: null, h5_limit: null }));
 
 function quotaAgent(value) {
-  const key = String(value ?? "").trim().toLowerCase();
+  const text = String(value ?? "").trim().toLowerCase();
+  const key = text.match(/claude|codex|agy|antigravity/)?.[0] ?? text;
   return key === "antigravity" ? "agy" : key;
 }
 
@@ -133,11 +134,9 @@ function quotaLeft(a) {
 export function quotaEmptyFor(app, accounts) {
   if (!app || !Array.isArray(accounts)) return false;
   const key = quotaAgent(app);
-  const family = quotaAgent(key.match(/claude|codex|agy|antigravity/)?.[0] ?? key);
   const found = accounts.filter(a => {
     if (!a || !isCount(quotaLeft(a))) return false;
-    const agent = quotaAgent(a.agent) || legacyAgents.get(a.name);
-    return agent && (agent === key || agent === family);
+    return (quotaAgent(a.agent) || legacyAgents.get(a.name)) === key;
   });
   return found.length > 0 && found.every(a => quotaLeft(a) <= 1);
 }
@@ -261,15 +260,16 @@ export function planSceneWrite(raw, want) {
  * Failed runs never reach this function: the caller keeps the last good data for them.
  */
 export function mergeQuota(prev, next, streaks) {
-  const old = new Map((Array.isArray(prev) ? prev : []).map(a => [a.name, a]));
+  const key = a => a.id ?? a.name; // two accounts can have the same name
+  const old = new Map((Array.isArray(prev) ? prev : []).map(a => [key(a), a]));
   const out = [];
   const counts = {};
   for (const a of next) {
-    const p = old.get(a.name);
+    const p = old.get(key(a));
     const had = p && (isCount(p.h5) || isCount(p.week));
     const gone = !isCount(a.h5) && !isCount(a.week);
-    const n = had && gone ? (streaks?.[a.name] ?? 0) + 1 : 0;
-    counts[a.name] = n;
+    const n = had && gone ? (streaks?.[key(a)] ?? 0) + 1 : 0;
+    counts[key(a)] = n;
     out.push(had && gone && n < 2 ? p : a);
   }
   return { accounts: out, streaks: counts };

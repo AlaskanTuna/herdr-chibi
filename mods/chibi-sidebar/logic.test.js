@@ -322,6 +322,12 @@ describe("planSceneWrite", () => {
   });
 });
 
+test("an agent is matched by family, whatever its exact spelling", () => {
+  const empty = [{ id: "w", name: "Work", agent: "claude-code", h5: 0, week: 50, h5_limit: true }];
+  expect(quotaEmptyFor("claude", empty)).toBe(true);
+  expect(quotaEmptyFor("codex", empty)).toBe(false);
+});
+
 describe("mergeQuota", () => {
   const acct = (name, h5, week, h5_limit = true) => ({ name, h5, week, h5_limit });
   const had = [acct("Claude", 4, 5), acct("Codex", 2, 3)];
@@ -338,6 +344,13 @@ describe("mergeQuota", () => {
     const two = mergeQuota(one.accounts, gone, one.streaks);
     expect(two.accounts[0]).toEqual(acct("Claude", null, null, null));
     expect(two.accounts[1].h5).toBe(2);
+  });
+  test("two accounts with one name keep their own hearts", () => {
+    const a = { ...acct("Work", 3, 3), id: "a" }, b = { ...acct("Work", 5, 5), id: "b" };
+    const out = { ...acct("Work", null, null, null), id: "a" };
+    const one = mergeQuota([a, b], [out, b], {});
+    expect(one.accounts).toEqual([a, b]);
+    expect(mergeQuota(one.accounts, [out, b], one.streaks).accounts).toEqual([out, b]);
   });
   test("numbers in between reset the count", () => {
     const one = mergeQuota(had, gone, {});

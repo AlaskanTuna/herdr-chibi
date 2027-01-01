@@ -385,8 +385,8 @@ export default class ChibiSidebar extends View {
       .child(h_flex().h(20).items_center()
         .child(div().text_size(13).line_height("20px").font_weight(700).text_color(C.fg).child("Quota Left"))
         .child(h_flex().ml_auto().gap(10).child(key("#ff8fb3", "5h")).child(key("#5fe3da", "Week"))))
-      .children(accounts.map(row));
-    if (more) body.child(div().h(20).flex_none().text_size(13).line_height("20px").text_color(C.dim).child(`+${more} More`));
+      .children(accounts.map(row))
+      .when(more > 0, el => el.child(div().h(20).flex_none().text_size(13).line_height("20px").text_color(C.dim).child(`+${more} More`)));
     return this.glass(scene, this.size.height - height, body, height);
   }
 
