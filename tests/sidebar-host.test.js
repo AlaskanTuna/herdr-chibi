@@ -22,6 +22,20 @@ async function sidebar() {
 beforeEach(() => { resetApi(); setSystemTime(new Date(T0)); });
 afterEach(() => setSystemTime());
 
+test("a long name keeps its tooltip and the hidden count follows the hearts", async () => {
+  const { h, cx } = await sidebar();
+  const name = "International Operations";
+  h.size.height = 368; // lists 127, gap 8, seven quota lines 233
+  h.quota = { accounts: Array.from({ length: 8 }, (_, i) => ({ name: i ? String(i) : name, week: i, h5: 20 })) };
+  h.render(cx);
+  const calls = method => api.elements.filter(e => e.method === method).map(e => e.args[0]);
+  expect(calls("truncate").length).toBeGreaterThanOrEqual(6);
+  expect(calls("tooltip")).toContain(name + ": 5h 20%, Week 0%");
+  expect(calls("child")).toContain("+2 More");
+  expect(calls("w").filter(w => w === 16)).toHaveLength(6 * 5);
+  expect(calls("h")).toContain(233);
+});
+
 describe("the quota poll", () => {
   test("runs at the start and on the 5 minute beat while the window shows", async () => {
     const { cx } = await sidebar();

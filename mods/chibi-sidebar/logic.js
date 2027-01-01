@@ -114,20 +114,32 @@ export function statusWord(agent, now, limited) {
   return { text, tone: agent.status === "working" ? "working" : "idle" };
 }
 
-const FAMILY = { claude: ["Claude", "Claude 2"], codex: ["Codex", "Codex 2"], agy: ["AGY"], antigravity: ["AGY"] };
+const legacyAgents = new Map([
+  ["Claude", "claude"], ["Claude 2", "claude"], ["Codex", "codex"], ["Codex 2", "codex"], ["AGY", "agy"],
+]);
+const defaults = Array.from(legacyAgents, ([name, agent]) => ({ name, agent, h5: null, week: null, h5_limit: null }));
 
-/**
- * True when the agent's account has nothing left (1% counts: it refuses work). Two accounts of one family (Codex and
- * Codex 2) cannot be told apart from the agent, so it is true only when every reported
- * account of the family is empty.
- */
+function quotaAgent(value) {
+  const key = String(value ?? "").trim().toLowerCase();
+  return key === "antigravity" ? "agy" : key;
+}
+
+function quotaLeft(a) {
+  return Math.min(isCount(a.week) ? a.week : Infinity,
+    a.h5_limit !== false && isCount(a.h5) ? a.h5 : Infinity);
+}
+
+// An agent refuses work at 1%. Ignore unreported accounts and check all the others.
 export function quotaEmptyFor(app, accounts) {
-  const out = v => isCount(v) && v <= 1;
-  const key = Object.keys(FAMILY).find(k => String(app ?? "").toLowerCase().includes(k));
-  if (!key || !Array.isArray(accounts)) return false;
-  const found = accounts.filter(a => a && FAMILY[key].includes(a.name) && (isCount(a.week) || (a.h5_limit !== false && isCount(a.h5))));
-  if (!found.length) return false;
-  return found.every(a => out(a.week) || (a.h5_limit !== false && out(a.h5)));
+  if (!app || !Array.isArray(accounts)) return false;
+  const key = quotaAgent(app);
+  const family = quotaAgent(key.match(/claude|codex|agy|antigravity/)?.[0] ?? key);
+  const found = accounts.filter(a => {
+    if (!a || !isCount(quotaLeft(a))) return false;
+    const agent = quotaAgent(a.agent) || legacyAgents.get(a.name);
+    return agent && (agent === key || agent === family);
+  });
+  return found.length > 0 && found.every(a => quotaLeft(a) <= 1);
 }
 
 const STATUSES = new Set(["blocked", "working", "done", "idle", "unknown"]);
@@ -148,7 +160,7 @@ export function castInput(agents, workers, accounts) {
 export const MIN_PANEL = 360;
 
 /**
- * Shares the sidebar's height. The quota panel is fixed. The cast shrinks (front row only,
+ * Shares the sidebar's height. The cast shrinks (front row only,
  * or small) and then hides before the lists get less than MIN_PANEL px; the lists scroll
  * in whatever is left.
  */
@@ -167,6 +179,30 @@ export function sidebarPlan({ height, quotaHeight, gap, panelHeight, castCount }
     if (room >= want) return { panelMax: Math.min(panelHeight, room), cast: t };
   }
   return { panelMax: Math.min(panelHeight, avail), cast: null };
+}
+
+// Border and padding (24), header (20), then a 7 px gap and 20 px per line.
+const QUOTA_PITCH = 27;
+export const quotaHeight = lines => 44 + lines * QUOTA_PITCH;
+
+export function quotaRows(accounts, budget) {
+  const lines = Math.floor((budget - quotaHeight(0)) / QUOTA_PITCH);
+  if (accounts.length <= Math.max(3, lines)) return { accounts, more: 0, height: quotaHeight(accounts.length) };
+
+  // Reserve the last line for the count. Unknown readings sort after measured ones.
+  const keep = accounts.map((a, i) => ({ a, i, left: quotaLeft(a) }))
+    .sort((a, b) => a.left - b.left || a.i - b.i)
+    .slice(0, Math.max(3, lines - 1)).sort((a, b) => a.i - b.i);
+  return { accounts: keep.map(x => x.a), more: accounts.length - keep.length, height: quotaHeight(keep.length + 1) };
+}
+
+export function quotaPlan(accounts = defaults, layout) {
+  if (accounts.length <= defaults.length) return { accounts, more: 0, height: quotaHeight(accounts.length) };
+  // Keep the cast tier the original panel allowed and the lists' minimum space.
+  const { height, gap, panelHeight } = layout;
+  const { cast } = sidebarPlan({ ...layout, quotaHeight: quotaHeight(defaults.length) });
+  const budget = height - gap - Math.min(panelHeight, MIN_PANEL) - (cast ? cast.height + gap : 0);
+  return quotaRows(accounts, budget);
 }
 
 /**

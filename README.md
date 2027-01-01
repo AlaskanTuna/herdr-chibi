@@ -122,6 +122,8 @@ and how to turn automatic updates off.
 
 **Read the Hearts.** Each heart represents 20% of a limit. Pink shows the five-hour window and teal shows the week. Hover over an account for exact readings. An unavailable reading says **Not Reported**.
 
+Chibi lists subscriptions in the order shown by `fanout usage --json`. If space runs short, it keeps the accounts closest to their limits and counts the rest on a line like **+2 More**.
+
 </details>
 
 ### Step Away While Your Agents Work

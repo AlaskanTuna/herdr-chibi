@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   sceneForHour, heartsFor, castSlots, arrangeCast, friendlyModel,
-  statusWord, quotaEmptyFor, castInput, ageText, sidebarPlan, shareHeights, castTitle,
+  statusWord, quotaEmptyFor, castInput, ageText, quotaHeight, quotaPlan, quotaRows, sidebarPlan, shareHeights, castTitle,
   planSceneWrite, mergeQuota, frontRow, quotaDue,
 } from "./logic.js";
 
@@ -158,6 +158,15 @@ describe("quotaEmptyFor", () => {
     const both = [acc("Codex", 0, 0), acc("Codex 2", 0, 100)];
     expect(quotaEmptyFor("codex", both)).toBe(true);
   });
+  test("a third Codex account can still work, regardless of its display name", () => {
+    const q = [acc("Codex", 0, 50), acc("Codex 2", 50, 0), { ...acc("Claude", 20, 50), agent: "codex" }];
+    expect(quotaEmptyFor("codex", q)).toBe(false);
+    q[2].week = 0;
+    expect(quotaEmptyFor("codex", q)).toBe(true);
+    expect(quotaEmptyFor("claude", q)).toBe(false);
+    expect(quotaEmptyFor("antigravity", [{ agent: "agy", week: 0 }])).toBe(true);
+    expect(quotaEmptyFor("other", [{ agent: "other", week: 1 }])).toBe(true);
+  });
   test("unknown program or no data is false", () => {
     expect(quotaEmptyFor("opencode", [acc("Claude", 0, 0)])).toBe(false);
     expect(quotaEmptyFor("codex", [])).toBe(false);
@@ -186,6 +195,35 @@ describe("castInput", () => {
   });
   test("missing lists are fine", () => {
     expect(castInput(null, undefined, null)).toEqual([]);
+  });
+});
+
+describe("quota rows", () => {
+  const accounts = [null, 80, 9, 50, 1, 70, 20, 12].map((week, i) => ({ name: String(i), week }));
+  const layout = { height: 705, gap: 8, panelHeight: 475, castCount: 5 };
+  test("one row, five defaults and eight rows use the same spacing", () => {
+    expect(quotaHeight(1)).toBe(71);
+    expect(quotaPlan(undefined, layout).height).toBe(179);
+    expect(quotaPlan(accounts.slice(0, 1), layout).more).toBe(0);
+    expect(quotaPlan(accounts, { ...layout, height: 900 })).toEqual({ accounts, more: 0, height: 260 });
+  });
+  test("eight accounts leave the front row and list minimum intact", () => {
+    const q = quotaPlan(accounts, layout);
+    expect(q.accounts.map(a => a.name)).toEqual(["2", "3", "4", "5", "6", "7"]);
+    expect(q.more).toBe(2);
+    expect(q.height).toBe(233);
+    expect(quotaPlan(accounts, { ...layout, height: 704 }).more).toBe(3);
+    const plan = sidebarPlan({ ...layout, quotaHeight: q.height });
+    expect(plan.cast.tier).toBe("front");
+    expect(plan.panelMax).toBeGreaterThanOrEqual(360);
+  });
+  test("keeps at least three, counts the lower limit and skips absent limits", () => {
+    const q = quotaRows([...accounts, { name: "low", h5: 2, week: 80 },
+      { name: "weekly", h5: 0, h5_limit: false, week: 100 }], 0);
+    expect(q.accounts.map(a => a.name)).toEqual(["2", "4", "low"]);
+    expect(q.height).toBe(quotaHeight(4));
+    expect(q.more).toBe(7);
+    expect(quotaRows(accounts, quotaHeight(7)).more).toBe(2);
   });
 });
 

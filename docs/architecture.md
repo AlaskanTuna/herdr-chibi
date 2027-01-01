@@ -39,6 +39,8 @@ flowchart LR
 - `workers` reads local fanout events under `~/.local/share/agent-ops/fanout/events/` when present.
 - `quota` looks for `fanout` on the executable path and in the user's local and Bun bin directories. It runs `fanout usage --json` and caches readings locally. A compatible usage command can contact providers using its own credentials. Only install a helper you trust.
 
+When any entry has a string `name`, the collector keeps subscriptions with a usable ID and name in report order. It removes control characters and limits names to 24 characters. The sidebar uses `agent` to check all reported accounts for a character, including hidden rows. Older reports without names and missing data use Claude, Claude 2, Codex, Codex 2 and AGY.
+
 Chibi does not need access to an agent-ops policy repository. There is no GitOps enrollment step. Without fanout, the desktop layout, characters, tabs and break controls remain available. The quota panel can show **Not Reported**, and worker history can be empty.
 
 ## Installer and lifecycle
