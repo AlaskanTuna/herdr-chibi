@@ -44,7 +44,7 @@ Use **Revert** on the original pull request. Review the new pull request and mer
 
 ### When a job fails
 
-Open **Actions → Release** and read the first failed step. Rerun a failed job after a temporary outage. For a code error, merge a fix through a pull request.
+Open **Actions → Release** and read the first failed step. Rerun a failed job after a temporary outage. If a newer release is already public, the old run stops before signing. That is safe to ignore, because the newer release includes the change. For a code error, merge a fix through a pull request.
 
 - **checks** — Reproduce the failed check with the [contributor commands](../CONTRIBUTING.md#checks).
 - **build** — Fetch full history and tags. Run `python3 -I tools/release.py build --output "$(mktemp -d)"` at the failed commit. Investigate any unexpected file or signer change.

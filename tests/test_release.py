@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import textwrap
 from threading import Thread
 from types import SimpleNamespace
 
@@ -186,6 +187,47 @@ def test_workflow():
     outside = workflow.replace(publish, "")
     assert "secrets" not in outside and "environment:" not in outside and "RELEASE_KEY" not in outside
     assert chibi.engine.SIGNERS in publish
+
+
+@pytest.mark.parametrize("status", ["ahead", "behind", "diverged", "identical"])
+def test_older_commit_is_never_published(tmp_path, status):
+    """A re-run of an old failed run must not replace a newer release."""
+    workflow = (ROOT / ".github/workflows/release.yml").read_text()
+    publish = workflow.split("\n  publish:\n")[1].split("\n  confirm:\n")[0]
+    assert publish.index("Refuse older code") < publish.index("Sign and verify")
+    script = publish.split("- name: Refuse older code\n")[1].split("run: |\n")[1].split("\n      - ")[0]
+    stub = tmp_path / "gh"
+    stub.write_text('#!/bin/sh\ncase "$2" in\n'
+                    "repos/o/r/releases/latest) echo v1.3.0;;\n"
+                    f"repos/o/r/compare/v1.3.0...abc) echo {status};;\n*) exit 9;;\nesac\n")
+    stub.chmod(0o755)
+    result = subprocess.run(["bash", "-c", textwrap.dedent(script)], text=True, capture_output=True,
+                            env=dict(PATH=f"{tmp_path}:/usr/bin:/bin", GH_REPO="o/r", GITHUB_SHA="abc"))
+    assert (result.returncode == 0) == (status == "ahead"), result.stderr
+
+
+def test_confirm_checks_the_new_updater(repo, tmp_path, releases):
+    origin, latest = releases
+    copy_source(repo.src, origin, repo.key.with_suffix(".pub").read_text().strip())
+    engine = repo.src / "shell/herdr_update.py"
+    good = engine.read_text()
+
+    def publish(tag, source):
+        engine.write_text(source + f"\n# {tag}\n")
+        repo.commit("fix: " + tag)
+        folder = latest.parents[1] / "download" / tag
+        assert repo.cli("build", "--output", folder).startswith(f"tag={tag}\n")
+        repo.run("ssh-keygen", "-Y", "sign", "-f", repo.key, "-n", "herdr-chibi-release", folder / "release.json")
+        repo.run("git", "tag", tag)
+        latest.unlink(missing_ok=True)
+        latest.symlink_to(folder, target_is_directory=True)
+        engine.write_text(good)  # confirm downloads with a working copy, and only the installed one may be broken
+
+    publish("v1.0.0", good)
+    publish("v1.0.1", good.replace(f"{origin}/releases/latest", f"{origin}/nowhere/latest"))
+    assert "new updater cannot" in repo.cli("confirm", "v1.0.1", ok=False)
+    publish("v1.0.2", good)
+    assert "superseded by v1.0.2" in repo.cli("confirm", "v1.0.1")
 
 
 @pytest.mark.parametrize("name", ["../escape", "/etc/example", "./install.py", "sym", "hard"])

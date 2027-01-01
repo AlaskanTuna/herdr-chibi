@@ -215,7 +215,15 @@ def confirm(tag, home):
             break
         retry("Latest still points to " + previous)
     report = json.loads(run(cli, "verify", "--json"))
+    if VERSION.fullmatch(report["installed"]) and version(report["installed"]) > version(tag):
+        print(f"{tag} was superseded by {report['installed']}")
+        return
     require(report["installed"] == tag and report["verified"] > 0, f"Expected {tag}, got {report}")
+    try:  # the previous updater did the work above, so ask the new one to find the release as well
+        found = json.loads(run(cli, "check", "--json")).get("latest")
+    except subprocess.CalledProcessError as exc:
+        found = exc.output
+    require(found == tag, f"The new updater cannot find its own release: {found}")
     print(json.dumps(report))
 
 
