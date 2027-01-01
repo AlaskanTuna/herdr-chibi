@@ -12,7 +12,7 @@ import {
 } from "herdr";
 import {
   SCENES, arrangeCast, castInput, castSlots, castTitle, frontRow, heartsFor, mergeQuota, planSceneWrite,
-  quotaDue, quotaEmptyFor, sceneForHour, shareHeights, sidebarPlan, statusWord,
+  quotaDue, quotaEmptyFor, quotaPlan, sceneForHour, shareHeights, sidebarPlan, statusWord,
 } from "./logic.js";
 import { docFromReply, familyPanes, helperArgs, helpersOf, paneNumbers, tabOrders } from "./order.js";
 import { ANSWER_MAX_AGE_MS, EXEC_TIMEOUT_MS, RECHECK_MS, WorkersCache, chipRoom, fitChips, groupWorkers, orderCommand, isWslMode, orderPlan, orderRetryDelay, placeWorkers, rowModels, selectedTab, STALE_GRACE_MS, blankAges, viewWorkers, workerQuery } from "./workers.js";
@@ -20,7 +20,6 @@ import { ANSWER_MAX_AGE_MS, EXEC_TIMEOUT_MS, RECHECK_MS, WorkersCache, chipRoom,
 const ART = "mods/chibi-sidebar/art";
 const WIDTH = 240;
 const GAP = 8;
-const QUOTA_H = 179; // 2 border + 10 + 12 padding + header 20 + five rows of 20 + five gaps of 7
 const C = {
   fg: "#f3f4fb", mu: "#c3c7da", dim: "#a0a4bd", pk: "#ff6f91", pkText: "#ffb0c1", ok: "#5fe3da", mt: "#00ffcb",
   yl: "#ffd166", tint: "#14162e6b", edge: "#ffffff42", hi: "#ffffff38", on: "#ffffff1a", hover: "#ffffff12",
@@ -371,24 +370,24 @@ export default class ChibiSidebar extends View {
     }));
   }
 
-  quotaPanel(scene) {
-    const accounts = this.quota?.accounts ?? ["Claude", "Claude 2", "Codex", "Codex 2", "AGY"].map(name => ({ name, h5: null, week: null, h5_limit: null }));
+  quotaPanel(scene, { accounts, more, height }) {
     const key = (color, label) => h_flex().gap(5).items_center()
       .child(div().size(8).bg(color)).child(div().text_size(13).line_height("20px").text_color(C.mu).child(label));
-    const row = a => {
+    const row = (a, i) => {
       const h = heartsFor(a);
-      return h_flex().id(`chibi-quota-${a.name}`).h(20).flex_none().items_center().tooltip(h.label)
-        .child(div().text_size(14).line_height("20px").font_weight(600).text_color(C.fg).child(a.name))
+      return h_flex().id(`chibi-quota-${i}`).h(20).flex_none().items_center().gap(4).tooltip(h.label)
+        .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("20px").font_weight(600).text_color(C.fg).child(a.name))
         .child(h.reported
-          ? h_flex().ml_auto().gap(3).children(h.hearts.map(x => image(`${ART}/heart-${x.art}.png`).w(16).h(12)))
-          : div().ml_auto().text_size(13).line_height("20px").text_color(C.dim).child("Not Reported"));
+          ? h_flex().flex_none().gap(3).children(h.hearts.map(x => image(`${ART}/heart-${x.art}.png`).w(16).h(12)))
+          : div().flex_none().text_size(13).line_height("20px").text_color(C.dim).child("Not Reported"));
     };
     const body = v_flex().relative().px(12).pt(10).pb(12).gap(7)
       .child(h_flex().h(20).items_center()
         .child(div().text_size(13).line_height("20px").font_weight(700).text_color(C.fg).child("Quota Left"))
         .child(h_flex().ml_auto().gap(10).child(key("#ff8fb3", "5h")).child(key("#5fe3da", "Week"))))
-      .children(accounts.map(row));
-    return this.glass(scene, this.size.height - QUOTA_H, body, QUOTA_H);
+      .children(accounts.map(row))
+      .when(more > 0, el => el.child(div().h(20).flex_none().text_size(13).line_height("20px").text_color(C.dim).child(`+${more} More`)));
+    return this.glass(scene, this.size.height - height, body, height);
   }
 
   // ------------------------------------------------------------------ render
@@ -457,7 +456,9 @@ export default class ChibiSidebar extends View {
 
     const chrome = 2 + 10 + 8 + (lists.length - 1) * 14; // border, padding, gaps between lists
     const panelHeight = chrome + lists.reduce((sum, l) => sum + l.natural, 0);
-    const plan = sidebarPlan({ height: this.size.height, quotaHeight: QUOTA_H, gap: GAP, panelHeight, castCount: this.cast.length });
+    const layout = { height: this.size.height, gap: GAP, panelHeight, castCount: this.cast.length };
+    const quota = quotaPlan(this.quota?.accounts, layout);
+    const plan = sidebarPlan({ ...layout, quotaHeight: quota.height });
     const panelH = Math.round(Math.min(panelHeight, plan.panelMax));
     const heights = shareHeights(lists.map(l => l.natural), panelH - chrome, 22 + 2 * 37);
     const body = v_flex().size_full().gap(14).px(6).pt(10).pb(8).overflow_hidden()
@@ -471,6 +472,6 @@ export default class ChibiSidebar extends View {
       })
       .when(panelH > 4, el => el.child(this.glass(scene, 0, body, panelH)))
       .child(this.castArea(plan))
-      .child(this.quotaPanel(scene));
+      .child(this.quotaPanel(scene, quota));
   }
 }

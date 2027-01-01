@@ -42,10 +42,13 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ACCOUNTS = [("Claude", "claude"), ("Claude 2", "claude2"), ("Codex", "codex"), ("Codex 2", "codex2"), ("AGY", "agy")]
+LEGACY_ACCOUNTS = [
+    ("Claude", "claude", "claude"), ("Claude 2", "claude2", "claude"),
+    ("Codex", "codex", "codex"), ("Codex 2", "codex2", "codex"), ("AGY", "agy", "agy"),
+]
 QUOTA_TTL = 100  # seconds; less than the sidebar's shortest wait (2 minutes), so each ask gets new numbers
 FAIL_TTL = 60
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 FANOUT_TIMEOUT = 25
 GAP_LIMIT = 600  # seconds; longer gaps between messages are time away
 RUNNING_MAX_AGE = timedelta(hours=6)  # a start with no end older than this is dead
@@ -174,38 +177,58 @@ def fetch_usage():
     return data if isinstance(data, list) else None
 
 
+def quota_sources(usage):
+    entries = [u for u in usage or [] if isinstance(u, dict)]
+    subs = [u for u in entries if u.get("kind") == "subscription" and isinstance(u.get("id"), str) and u["id"].strip()]
+    if not any(isinstance(u.get("name"), str) for u in subs):
+        by_id = {u["id"]: u for u in entries if isinstance(u.get("id"), str)}
+        for name, key, agent in LEGACY_ACCOUNTS:
+            yield key, name, agent, by_id.get(key, {})
+        return
+
+    for u in subs:
+        # An account without a name that can be shown goes by its ID.
+        for name in (u.get("name"), u["id"]):
+            name = "".join(c for c in name if c.isprintable()).strip()[:24].rstrip() if isinstance(name, str) else ""
+            if name:
+                yield u["id"], name, u["agent"] if isinstance(u.get("agent"), str) else None, u
+                break
+
+
 def accounts_from(usage):
-    by_id = {u.get("id"): u for u in usage or [] if isinstance(u, dict)}
     out = []
-    for name, key in ACCOUNTS:
-        acct = by_id.get(key, {})
+    for key, name, agent, acct in quota_sources(usage):
         meters = acct.get("meters")
         found = {}
         for m in meters if isinstance(meters, list) else []:
-            if isinstance(m, dict):
-                found[m.get("label")] = num(m.get("leftPct"))
+            if isinstance(m, dict) and isinstance(m.get("label"), str):
+                found[m["label"]] = num(m.get("leftPct"))
         # h5_limit: a 5h meter means the plan has the limit; a healthy account with
         # a week meter and no 5h meter has none (Ultra); anything else is unknown.
         if "5h" in found:
             limit = True
-        elif key in by_id and not acct.get("problem") and "week" in found:
+        elif not acct.get("problem") and "week" in found:
             limit = False
         else:
             limit = None
-        out.append({"name": name, "h5": found.get("5h"), "week": found.get("week"), "h5_limit": limit})
+        out.append({"id": key, "name": name, "agent": agent, "h5": found.get("5h"), "week": found.get("week"), "h5_limit": limit})
     return out
 
 
 def quota():
+    known = None
     try:
         path = cache_dir() / "quota.json"
         c = json.loads(path.read_text())
-        if c["v"] == CACHE_VERSION and time.time() - c["ts"] < c["ttl"] and isinstance(c["accounts"], list):
-            return {"accounts": c["accounts"]}
+        if c["v"] == CACHE_VERSION and isinstance(c["accounts"], list):
+            if time.time() - c["ts"] < c["ttl"]:
+                return {"accounts": c["accounts"]}
+            known = [{**a, "h5": None, "week": None, "h5_limit": None} for a in c["accounts"]]
     except (OSError, ValueError, KeyError, TypeError):
         pass
     usage = fetch_usage()
-    accounts = accounts_from(usage)
+    # A failed run says nothing about which accounts exist, so the rows stay.
+    accounts = known if usage is None and known else accounts_from(usage)
     try:
         write_private(cache_dir() / "quota.json", json.dumps({
             "v": CACHE_VERSION, "ts": time.time(), "ttl": QUOTA_TTL if usage is not None else FAIL_TTL, "accounts": accounts}))
@@ -1185,8 +1208,7 @@ def update_health(path, error, now):
 
 def empty_result(cmd):
     return {
-        "quota": {"accounts": [{"name": n, "h5": None, "week": None, "h5_limit": None}
-                               for n, _ in ACCOUNTS]},
+        "quota": {"accounts": accounts_from(None)},
         "pane": {"model": None, "context_pct": None, "tps": None, "branch": None, "workers": None},
         "tab": {"runs": None, "new_tokens": None, "cache_pct": None, "paid_usd": None,
                 "paid_partial": None, "rows": []},

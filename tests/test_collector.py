@@ -70,18 +70,63 @@ def test_quota_percentages_and_order(tmp_path):
     out = run(tmp_path, make_home(tmp_path), "quota")
     assert [a["name"] for a in out["accounts"]] == ["Claude", "Claude 2", "Codex", "Codex 2", "AGY"]
     acc = accounts(out)
-    assert acc["Codex"] == {"name": "Codex", "h5": 18, "week": 26, "h5_limit": True}
+    assert acc["Codex"] == {"id": "codex", "name": "Codex", "agent": "codex", "h5": 18, "week": 26, "h5_limit": True}
     assert acc["Codex 2"]["h5"] == 100 and acc["Codex 2"]["week"] == 100
     assert acc["AGY"]["h5"] == 98 and acc["AGY"]["week"] == 100
     # claude has no 5h meter and is healthy: no 5h limit, so h5 is null and h5_limit false
-    assert acc["Claude"] == {"name": "Claude", "h5": None, "week": 93, "h5_limit": False}
-    assert acc["Claude 2"] == {"name": "Claude 2", "h5": 100, "week": 24, "h5_limit": True}
+    assert acc["Claude"] == {"id": "claude", "name": "Claude", "agent": "claude", "h5": None, "week": 93, "h5_limit": False}
+    assert acc["Claude 2"] == {"id": "claude2", "name": "Claude 2", "agent": "claude", "h5": 100, "week": 24, "h5_limit": True}
+
+
+def test_named_subscriptions_replace_old_cache_in_report_order(tmp_path):
+    usage = tmp_path / "usage.json"
+    usage.write_text(json.dumps([
+        {"kind": "subscription", "id": "codex3", "agent": "codex", "name": "  Te\n am\x7f  ",
+         "meters": [{"label": "week", "leftPct": 9}]},
+        {"kind": "api", "id": "api", "name": "API"},
+        {"kind": "subscription", "id": "a", "name": "A" * 30, "agent": "claude", "problem": "offline"},
+    ]))
+    home = make_home(tmp_path, usage=usage)
+    cache = home / ".cache/herdr-chibi"
+    cache.mkdir(parents=True)
+    (cache / "quota.json").write_text(json.dumps({
+        "v": 3, "ts": datetime.now().timestamp(), "ttl": 100, "accounts": [{"name": "Codex"}],
+    }))
+    assert run(tmp_path, home, "quota")["accounts"] == [
+        {"id": "codex3", "name": "Te am", "agent": "codex", "h5": None, "week": 9, "h5_limit": False},
+        {"id": "a", "name": "A" * 24, "agent": "claude", "h5": None, "week": None, "h5_limit": None},
+    ]
+
+
+def test_named_report_keeps_every_subscription_with_a_usable_id():
+    sys.path.insert(0, str(ROOT / "collector"))
+    import chibi_data as c
+    old = c.accounts_from(None)
+    assert c.accounts_from([]) == old
+    # A name on a paid API row says nothing about the subscriptions.
+    assert c.accounts_from([{"kind": "api", "id": "api", "name": "API"}]) == old
+    row = {"kind": "subscription", "id": "x", "name": "Work"}
+    rows = [None, row, dict(row, id="y", name="\u200b\u200b"), dict(row, id="z", name=42), dict(row, id=" "), dict(row, id=[])]
+    assert [(a["id"], a["name"]) for a in c.accounts_from(rows)] == [("x", "Work"), ("y", "y"), ("z", "z")]
+    odd = dict(row, meters=[{"label": ["5h"], "leftPct": 1}, {"label": {}, "leftPct": 1}, {"label": "week", "leftPct": 7}])
+    assert c.accounts_from([odd])[0]["week"] == 7
+
+
+def test_a_failed_run_keeps_the_named_rows_without_numbers(tmp_path):
+    home = make_home(tmp_path, usage=None)
+    cache = home / ".cache/herdr-chibi"
+    cache.mkdir(parents=True)
+    work = {"id": "work", "name": "Work", "agent": "codex", "h5": 5, "week": 9, "h5_limit": True}
+    (cache / "quota.json").write_text(json.dumps({"v": 4, "ts": 1, "ttl": 100, "accounts": [work]}))
+    empty = dict(work, h5=None, week=None, h5_limit=None)
+    assert run(tmp_path, home, "quota")["accounts"] == [empty]
+    assert json.loads((cache / "quota.json").read_text())["accounts"] == [empty]
 
 
 def test_quota_h5_limit_signed_out_is_null(tmp_path):
     home = make_home(tmp_path, usage="fanout_usage_claude2_down.json")
     acc = accounts(run(tmp_path, home, "quota"))
-    assert acc["Claude 2"] == {"name": "Claude 2", "h5": None, "week": None, "h5_limit": None}
+    assert acc["Claude 2"] == {"id": "claude2", "name": "Claude 2", "agent": "claude", "h5": None, "week": None, "h5_limit": None}
     assert acc["Claude"]["h5_limit"] is False  # others stay intact
 
 
@@ -98,6 +143,7 @@ def test_quota_fanout_missing_or_failing(tmp_path):
     home = make_home(tmp_path, usage=None)
     out = run(tmp_path, home, "quota")
     assert [a["name"] for a in out["accounts"]] == ["Claude", "Claude 2", "Codex", "Codex 2", "AGY"]
+    assert [a["agent"] for a in out["accounts"]] == ["claude", "claude", "codex", "codex", "agy"]
     assert all(a["h5"] is None and a["week"] is None and a["h5_limit"] is None for a in out["accounts"])
 
 
