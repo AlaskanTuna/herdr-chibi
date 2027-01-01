@@ -1,17 +1,15 @@
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 defaults:
   run:
     shell: bash
-# The jobs use the same bare environment as the release gate in tools/release.py. No job has a secret.
 jobs:
   secrets:
     runs-on: ubuntu-24.04

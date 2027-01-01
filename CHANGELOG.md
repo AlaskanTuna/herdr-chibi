@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- GitHub Actions now builds, signs and publishes releases after merges to `main`. It checks the public upgrade from the previous release. This replaces the workstation timer and four-hour trial.
+
 ## v1.2.0
 
 - `install.py` stops when you edited an installed file, names it and changes nothing. `--replace-edits` replaces the file and saves your version first.
