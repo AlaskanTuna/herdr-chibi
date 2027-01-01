@@ -66,9 +66,13 @@ flowchart LR
 
 The public key is a constant in the engine. An installed copy therefore decides which releases it accepts, whatever GitHub serves.
 
+## Release pipeline
+
+[GitHub Actions](releases.md#release-flow) runs CI on each push to `main`. The build job packages changed files and tests the archive in a temporary home. Only the publish job can sign the manifest. It checks the artifact without running it. A separate job tests the public download with the previous release's updater.
+
 ## Collector health
 
-The collector answers with an empty result when it fails, so a bug never blanks the board. It also records each command's last answer and a count per error type in `~/.local/state/herdr-chibi/health/`. The records hold no paths, prompts, readings or messages, and nothing uploads them. The maintainer's publisher reads its own copy to decide whether a build is fit to release. `chibi_data.py selftest` runs every command on synthetic data, and an update that fails it does not stay installed.
+The collector answers with an empty result when it fails, so a bug never blanks the board. It also records each command's last answer and a count per error type in `~/.local/state/herdr-chibi/health/`. The records hold no paths, prompts, readings or messages, and nothing uploads them. `chibi_data.py selftest` runs every command on synthetic data, and an update that fails it does not stay installed.
 
 ## Privacy when reporting a bug
 

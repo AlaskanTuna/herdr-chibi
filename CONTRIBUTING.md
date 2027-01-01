@@ -38,4 +38,4 @@ Keep personal font files, local account settings, real sessions and raw logs out
 
 ## Releases
 
-Open a pull request against `main`. A merge starts the [release flow](docs/releases.md#release-flow), and [Conventional Commits](docs/releases.md#version-rules) choose the version. If a change needs a newer Herdr, write that version to `shell/HERDR_MIN`, for example `0.1.22`. [Cover and Cast Artwork](docs/art/README.md) describes screenshot fixtures and how to regenerate the README graphics.
+Open a pull request against `main`. A merge starts the [GitHub Actions release workflow](docs/releases.md#release-flow). Only changes to packaged files trigger publication. [Conventional Commits](docs/releases.md#version-rules) choose the version. If a change needs a newer Herdr, write that version to `shell/HERDR_MIN`, for example `0.1.22`. [Cover and Cast Artwork](docs/art/README.md) describes screenshot fixtures and how to regenerate the README graphics.

@@ -11,7 +11,7 @@
 
 The public repository is the source of truth. Edit source, regenerate affected assets and test in a disposable home. Treat files under installed app homes as output. Never commit transcripts, account configuration or raw logs. Redact sample data and inspect the actual screenshots.
 
-A merge to `main` on GitHub is the release approval. The maintainer's workstation tests, soaks, signs and publishes it without asking again. Work on a branch and open a pull request. CI must pass. Use `fix:`, `feat:` or `feat!:` for patch, minor or major changes. Read [Release Flow](docs/releases.md) before changing publication. Never read, copy or print the signing key. Never enable the publisher on an end user's machine. For a requested release run `status`, check the GitHub assets and report any pending desktop restart.
+A merge to `main` on GitHub is the release approval. GitHub Actions tests each push and publishes a signed release when packaged files change. Work on a branch and open a pull request. CI must pass. Use `fix:`, `feat:` or `feat!:` for patch, minor or major changes. Read [Release Flow](docs/releases.md) before changing publication. Never read, copy or print the signing key. Keep the release environment restricted to `main`. For a requested release, check the Release workflow, its public assets and the upgrade result.
 
 Read [the component guide](docs/architecture.md) before changing the data flow. Use [the contributing guide](CONTRIBUTING.md) for the separate Python, Bun and Claude Code test commands.
 

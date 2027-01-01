@@ -20,7 +20,11 @@ const LOCK = "/nohome/.local/share/herdr-chibi/rest-lock.json";
 /** A person who has worked 60 minutes and was active a moment ago: the break prompt is due. */
 const dueState = now => ({ ...newState(), stretchStart: now - 60 * MIN, lastActivity: now - 10_000 });
 
-beforeEach(() => resetApi());
+beforeEach(() => {
+  resetApi();
+  // Late at night a reminder is the wind down, so the real clock would decide which one a test gets.
+  setSystemTime(new Date(2027, 0, 4, 12));
+});
 afterEach(() => setSystemTime());
 
 describe("the command loop", () => {

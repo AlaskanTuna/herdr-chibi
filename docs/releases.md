@@ -27,69 +27,34 @@ sha256sum herdr-chibi-v*.tar.gz   # compare with "sha256" in release.json
 
 ## Release Flow
 
-This section applies only to the maintainer. User installations never enable a publisher or require write access.
+A merge to `main` approves a release. Each push to `main` starts the [Release workflow](../.github/workflows/release.yml). GitHub runs one release at a time. A new push lets the active run finish.
 
-```mermaid
-flowchart LR
-  merge[Merge to main] --> test[Test and build once]
-  test --> install[Install on the workstation when Herdr closes]
-  install --> soak{Four clean hours on screen?}
-  soak -->|problem| hold[Hold and return to the last release]
-  soak -->|yes| sign[Sign and publish the same archive]
-  sign --> users[Users update within about an hour, when Herdr is closed]
-```
-
-1. **Merge.** A pull request with passing CI is the only routine manual step. The publisher keeps its own clone and checks GitHub every five minutes. Merges that leave the packaged files unchanged make no release.
-2. **Test and Build.** It scans for secrets, runs pytest, Bun and the Claude plugin tests, and exercises a disposable installation and removal. It packages once. A test file that fails runs once more alone. The tests and the trial installation run in a sandbox without network, logins or the signing key.
-3. **Install.** The archive waits on the workstation until Herdr closes. A new terminal says so.
-4. **Soak.** Four hours count only while Chibi is on screen and the collector answers. A closed or minimised window pauses the clock.
-5. **Publish.** It signs the manifest, checks that the previous release accepts the signature, pushes the tag, uploads a draft, compares every digest with GitHub and makes the release public. The published archive is the one that soaked.
-
-A hold reinstalls the last public release when Herdr closes. These hold a build: a collector error the last release did not have, no first answer within 30 minutes on screen, a changed managed file, a failed installation, or your own `hold`. No check can see that something merely looks wrong, so look at the app during the soak.
-
-Merges during a soak wait for the next release. A new merge replaces a held or not yet installed build.
+1. **checks** runs the same CI workflow as a pull request. It scans for secrets and runs the Python, Bun and Claude plugin tests.
+2. **build** compares the packaged files with the highest stable tag in the commit's history. If they match, the workflow skips publication and confirmation. Otherwise it checks the signer and source files, builds the archive and writes the checksums, manifest and notes. It installs, verifies and removes the archive in a temporary home.
+3. **publish** downloads the build artifact. It checks the archive hash and the manifest against the build and commit. It signs the manifest, verifies the signature and attests the archive. It uploads the archive, `SHA256SUMS`, `release.json` and `release.json.sig` to a draft. It compares all four hashes with GitHub before it makes the release public and marks it Latest.
+4. **confirm** downloads the previous release without a login. It installs that release in a temporary home and runs its own updater against Latest. It checks the new version and verifies the installed files.
 
 ### Version Rules
 
-The largest change since the last release wins. A breaking header such as `feat!:` or a `BREAKING CHANGE:` footer bumps the major version. A `feat:` or `feat(scope):` header bumps the minor version. Everything else bumps the patch version. Commit subjects become release notes. A held version number is never used again, so numbers can have gaps. Published tags cannot be moved.
+The largest change since the last reachable `vX.Y.Z` tag wins. A breaking header such as `feat!:` or a `BREAKING CHANGE:` footer raises the major version. A `feat:` or `feat(scope):` header raises the minor version. Other changes raise the patch version. The new version must exceed every stable tag, even on other branches. Commit subjects become release notes.
 
-### Commands for the Maintainer
+### Undo a release
 
-```sh
-cd ~/.local/share/herdr-chibi-publisher
-venv/bin/python3 -I tools/release.py status
-```
+Use **Revert** on the original pull request. Review the new pull request and merge it to `main`. GitHub publishes the restored files under a higher version. Installed copies can then update normally. Leave public releases and tags in place.
 
-| Command | Result |
-| --- | --- |
-| `status` | The current build, its state and the reason for a hold |
-| `plan` | The next version and commit, without building |
-| `test` | Every release check, without publishing |
-| `publish --now` | Run every check, skip the soak and publish. For urgent or already proven fixes |
-| `hold "reason"` | Stop the current build and return to the last release |
-| `resume` | Clear a false alarm. The build gets a new version, new checks and a new soak |
-| `revert` | Mark the previous release as Latest, then publish its files under a new version without a soak |
+### When a job fails
 
-After `revert`, machines on the bad version move to the new one by themselves. The bad code stays unreleased until `main` changes. `revert` refuses a release from before v1.1.0, because machines could not update from it by themselves.
+Open **Actions → Release** and read the first failed step. Rerun a failed job after a temporary outage. If a newer release is already public, the old run stops before signing. That is safe to ignore, because the newer release includes the change. For a code error, merge a fix through a pull request.
 
-### Set Up a Publisher
+- **checks** — Reproduce the failed check with the [contributor commands](../CONTRIBUTING.md#checks).
+- **build** — Fetch full history and tags. Run `python3 -I tools/release.py build --output "$(mktemp -d)"` at the failed commit. Investigate any unexpected file or signer change.
+- **publish** — Check the environment rules, key and asset hashes. Investigate any mismatch before retrying. A retry replaces a leftover draft for the same tag. If the release is already public, check it with `confirm` and leave its assets alone.
+- **confirm** — The release is already public. Downloads can take up to two minutes to propagate. Run `python3 -I tools/release.py confirm vX.Y.Z` with the actual tag and full history. If the upgrade is broken, revert the pull request or merge a fix.
 
-Use one workstation. It needs Python 3.12 or later with pytest in `~/.local/share/herdr-chibi-publisher/venv`, Bun, Claude Code, Gitleaks, Git, Bubblewrap (`bwrap`), `ssh-keygen` and a signed-in GitHub CLI.
+### Signing key
 
-1. Put the signing key at `~/.config/herdr-chibi/release-key` with mode 600. Its public half must match `SIGNERS`. Keep one offline copy. Without it, no installed copy accepts another release, and every user has to reinstall by hand.
-2. Copy `tools/release.py` and `tools/soak.py` to `~/.local/share/herdr-chibi-publisher/tools/`. After each release they update themselves from the published commit. A merge that has not soaked never changes them.
-3. Copy the [user units](../tools/systemd) to `~/.config/systemd/user/`, reload and enable `herdr-chibi-publish.timer`. Changed unit files need a new copy.
+Restrict the GitHub environment `release` to the `main` branch. Store the private SSH key only in its environment secret `RELEASE_KEY`. **Keep an offline backup of the key.** Only the signing step in `publish` receives it. That job never checks out the repository or runs code from the artifact.
 
-To replace the key, change `SIGNERS` to list both public keys in one release, then sign the next one with the new key.
+To restore a missing secret, replace it with the same key from the offline backup. Its public key must match both the workflow and `SIGNERS` in the update engine.
 
-### Timer and Recovery
-
-```sh
-systemctl --user status herdr-chibi-publish.timer
-journalctl --user -u herdr-chibi-publish.service -n 30 --no-pager
-systemctl --user start herdr-chibi-publish.service
-```
-
-Pause with `systemctl --user disable --now herdr-chibi-publish.timer` and resume with `enable --now`. While the workstation is off, releases wait.
-
-Every step is saved before it starts, so a killed run continues at the next check. A failure that needs a person appears in new terminals. State and receipts are in `~/.local/state/herdr-chibi-publisher/`. If the publisher reports `main was rewritten`, inspect the history before anything else.
+To rotate to a new key, first prepare a reviewed migration. The build normally rejects any change to `SIGNERS`. Allow only the specific transition to both public keys and test it with the previous updater. Sign that transition release with the old key. Restore the strict check and allow users time to update. Then switch the workflow verifier and `RELEASE_KEY` together and keep an offline copy of the new key. Users who missed the transition need the old signed transition release or a trusted manual reinstall. If you lose the old key and its backup, you cannot sign a transition for existing users.
