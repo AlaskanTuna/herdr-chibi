@@ -159,6 +159,23 @@ def test_discovery_policy_and_marker_recovery(home, monkeypatch):
     assert notice.read_text().strip() == f"Herdr Chibi is now {NEW}. Turn automatic updates off with: herdr-chibi auto off"
 
 
+@pytest.mark.parametrize("left", [True, False])
+def test_installed_notice_after_a_silent_finish(home, left):
+    """An older updater, or a kill at the end, leaves the marker and no message."""
+    manifest(NEW)
+    u.save("ready.json", {"version": NEW, "files": {}, "rollback": False})
+    (u.BASE / "notice.shown").write_text(u.ready_message(NEW) + "\n")
+    marker = u.BASE / "pending"
+    if left:
+        marker.touch()
+    assert u.pending() is None
+    assert not marker.exists()
+    notice = u.BASE / "notice"
+    assert notice.exists() is left
+    if left:
+        assert notice.read_text().startswith(f"Herdr Chibi is now {NEW}.")
+
+
 def test_stale_queue(home):
     manifest(NEW)
     u.save("installed.json", {"version": "v1.0.0"})

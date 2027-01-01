@@ -404,6 +404,9 @@ def pending(read_only=False) -> dict | None:
                 marker.touch()
                 notify(ready_message(tag))
             return ready
+        if tag == current and not read_only and marker.exists():
+            # An older updater, or a kill at the end of an install, leaves the marker and no message.
+            notify(installed_message(tag))
     if not read_only:
         marker.unlink(missing_ok=True)
     return None
@@ -419,6 +422,10 @@ def prune():
 
 def ready_message(tag):
     return f"Herdr Chibi {tag} is ready. It installs when you close Herdr."
+
+
+def installed_message(tag):
+    return f"Herdr Chibi is now {tag}. Turn automatic updates off with: herdr-chibi auto off"
 
 
 def queue(tag, files, rollback):
@@ -619,7 +626,7 @@ def finish(ready, previous):
     (BASE / "pending").unlink(missing_ok=True)
     prune()
     log(f"{tag} installed")
-    message = f"Herdr Chibi is now {tag}. Turn automatic updates off with: herdr-chibi auto off"
+    message = installed_message(tag)
     notify(message)
     return 0, message
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - GitHub Actions now builds, signs and publishes releases after merges to `main`. It checks the public upgrade from the previous release. This replaces the workstation timer and four-hour trial.
+- A terminal no longer keeps saying a release "is ready" after it has installed.
 
 ## v1.2.0
 
